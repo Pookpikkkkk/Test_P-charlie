@@ -1,7 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Badge, Card, Empty, Field, Stepper } from "@/components/common";
+import { Badge, Card, Empty, Field, OrderSummaryCard, Stepper } from "@/components/common";
+import {
+  IconCalendar,
+  IconCheck,
+  IconChevronDown,
+  IconChevronUp,
+  IconClock,
+  IconCopy,
+  IconDownload,
+  IconFileText,
+  IconMapPin,
+  IconTicket,
+  IconTrash,
+  IconUpload,
+} from "@/components/icons";
 import { ALL_YEARS_BE, fmtBaht, fmtCountdown, fmtDateTime } from "@/lib/format";
 import { ORDER_STATUS, type OrderRecord, type TicketHolder } from "@/lib/schema";
 import { useApp } from "@/lib/store";
@@ -9,10 +23,68 @@ import { useApp } from "@/lib/store";
 interface HolderRow extends TicketHolder {
   packageId: string;
   packageName: string;
+  unitPrice: number;
   key: string;
 }
 
-const BOOKING_STEPS = ["กรอกข้อมูลผู้ถือตั๋ว", "ยืนยันคำสั่งซื้อ", "ชำระเงิน"];
+const BOOKING_STEPS = ["จองตั๋วเข้างาน", "กรอกข้อมูลผู้ถือตั๋ว", "ยืนยันคำสั่งซื้อ", "ชำระเงิน"];
+
+const BANK_ACCOUNT = {
+  bankName: "ธนาคารกสิกรไทย (placeholder)",
+  accountName: "Montfort Alumni Association",
+  accountNumber: "123-4-56789-0",
+};
+
+function isHolderDone(h: TicketHolder) {
+  return Boolean(h.firstName.trim() && h.lastName.trim() && h.email.trim() && h.phone.trim() && h.graduationYear);
+}
+
+function PromptPayQrSvg() {
+  return (
+    <svg width="164" height="164" viewBox="0 0 164 164" aria-label="QR Code ตัวอย่างสำหรับชำระเงิน">
+      <rect width="164" height="164" rx="10" fill="#fff" />
+      <rect x="8" y="8" width="148" height="28" rx="6" fill="#113566" />
+      <text x="82" y="26" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">
+        THAI QR PAYMENT
+      </text>
+      {/* Simple crisp QR pattern placeholder */}
+      <g fill="#182230">
+        <rect x="22" y="46" width="32" height="32" rx="3" />
+        <rect x="27" y="51" width="22" height="22" rx="2" fill="#fff" />
+        <rect x="32" y="56" width="12" height="12" rx="1" fill="#182230" />
+
+        <rect x="110" y="46" width="32" height="32" rx="3" />
+        <rect x="115" y="51" width="22" height="22" rx="2" fill="#fff" />
+        <rect x="120" y="56" width="12" height="12" rx="1" fill="#182230" />
+
+        <rect x="22" y="114" width="32" height="32" rx="3" />
+        <rect x="27" y="119" width="22" height="22" rx="2" fill="#fff" />
+        <rect x="32" y="124" width="12" height="12" rx="1" fill="#182230" />
+
+        <rect x="64" y="48" width="8" height="8" />
+        <rect x="80" y="48" width="8" height="8" />
+        <rect x="96" y="48" width="8" height="8" />
+        <rect x="64" y="64" width="16" height="8" />
+        <rect x="88" y="64" width="12" height="8" />
+        <rect x="24" y="88" width="10" height="8" />
+        <rect x="42" y="88" width="12" height="8" />
+        <rect x="62" y="84" width="38" height="22" rx="4" fill="#eef3fb" stroke="#1e3a6e" />
+        <text x="81" y="99" textAnchor="middle" fill="#1e3a6e" fontSize="9" fontWeight="700">
+          PromptPay
+        </text>
+        <rect x="108" y="88" width="12" height="8" />
+        <rect x="128" y="88" width="12" height="8" />
+        <rect x="64" y="116" width="10" height="10" />
+        <rect x="82" y="116" width="18" height="8" />
+        <rect x="110" y="116" width="12" height="12" />
+        <rect x="130" y="116" width="12" height="8" />
+        <rect x="64" y="136" width="18" height="10" />
+        <rect x="90" y="130" width="12" height="16" />
+        <rect x="114" y="134" width="28" height="12" />
+      </g>
+    </svg>
+  );
+}
 
 export function ClientBooking({
   onGoLookup,
@@ -24,15 +96,19 @@ export function ClientBooking({
   const { state, actions, now } = useApp();
   const [screen, setScreen] = useState<"home" | "flow">("home");
   const [selection, setSelection] = useState<Record<string, number>>({});
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(1); // 1=กรอกข้อมูล, 2=ยืนยันคำสั่งซื้อ, 3=ชำระเงิน
   const [holders, setHolders] = useState<HolderRow[]>([]);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [buyer, setBuyer] = useState({ firstName: "", lastName: "", email: "", phone: "" });
   const [linkedHolderKey, setLinkedHolderKey] = useState<string | undefined>();
   const [activeOrder, setActiveOrder] = useState<OrderRecord | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [filePreview, setFilePreview] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const [ticketsExpanded, setTicketsExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
     if (!resumeOrderId) return;
@@ -40,12 +116,23 @@ export function ClientBooking({
     if (!order) return;
     setActiveOrder(order);
     setScreen("flow");
-    setStep(2);
+    setStep(3);
     setSubmitted(false);
     setFile(null);
+    setFilePreview(null);
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeOrderId]);
+
+  useEffect(() => {
+    if (!file || !file.type.startsWith("image/")) {
+      setFilePreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setFilePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   const visiblePackages = useMemo(
     () => state.packages.filter((p) => p.isActive && p.saleStatus === "เปิดขาย"),
@@ -57,6 +144,36 @@ export function ClientBooking({
     0,
   );
 
+  const summaryItems = useMemo(() => {
+    if (step === 3 && activeOrder) {
+      return activeOrder.items.map((i) => ({
+        id: i.packageId,
+        name: i.packageName,
+        quantity: i.quantity,
+        unitPrice: i.unitPrice,
+      }));
+    }
+    return visiblePackages
+      .filter((p) => (selection[p.id] ?? 0) > 0)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        quantity: selection[p.id] ?? 0,
+        unitPrice: p.pricePerTicket,
+      }));
+  }, [step, activeOrder, visiblePackages, selection]);
+
+  const holderGroups = useMemo(() => {
+    const map = new Map<string, { packageId: string; packageName: string; rows: Array<{ row: HolderRow; index: number }> }>();
+    holders.forEach((row, index) => {
+      if (!map.has(row.packageId)) {
+        map.set(row.packageId, { packageId: row.packageId, packageName: row.packageName, rows: [] });
+      }
+      map.get(row.packageId)!.rows.push({ row, index });
+    });
+    return Array.from(map.values());
+  }, [holders]);
+
   function setQty(packageId: string, qty: number) {
     const pkg = visiblePackages.find((p) => p.id === packageId);
     if (!pkg) return;
@@ -67,13 +184,20 @@ export function ClientBooking({
   function startBooking() {
     if (totalTickets === 0) return;
     const rows: HolderRow[] = [];
+    const expandedInit: Record<string, boolean> = {};
+    let firstPkg = true;
     for (const pkg of visiblePackages) {
       const qty = selection[pkg.id] ?? 0;
+      if (qty > 0) {
+        expandedInit[pkg.id] = firstPkg;
+        firstPkg = false;
+      }
       for (let i = 1; i <= qty; i++) {
         rows.push({
           key: `${pkg.id}-${i}`,
           packageId: pkg.id,
           packageName: pkg.name,
+          unitPrice: pkg.pricePerTicket,
           firstName: "",
           lastName: "",
           email: "",
@@ -83,9 +207,10 @@ export function ClientBooking({
       }
     }
     setHolders(rows);
+    setOpenGroups(expandedInit);
     setBuyer({ firstName: "", lastName: "", email: "", phone: "" });
     setLinkedHolderKey(undefined);
-    setStep(0);
+    setStep(1);
     setScreen("flow");
     setError(null);
     setSubmitted(false);
@@ -127,23 +252,35 @@ export function ClientBooking({
     }
   }
 
-  const completedHolders = holders.filter(
-    (h) => h.firstName && h.lastName && h.email && h.phone && h.graduationYear,
-  ).length;
-  const buyerComplete = Boolean(buyer.firstName && buyer.lastName && buyer.email && buyer.phone);
+  const completedHolders = holders.filter(isHolderDone).length;
+  const buyerComplete = Boolean(
+    buyer.firstName.trim() && buyer.lastName.trim() && buyer.email.trim() && buyer.phone.trim(),
+  );
   const progress = holders.length ? Math.round((completedHolders / holders.length) * 100) : 0;
 
   function goConfirm() {
     if (completedHolders !== holders.length) {
+      // เปิดกลุ่มที่ยังไม่ครบให้ผู้ใช้เห็นทันที
+      const nextOpen = { ...openGroups };
+      holderGroups.forEach((g) => {
+        if (g.rows.some(({ row }) => !isHolderDone(row))) nextOpen[g.packageId] = true;
+      });
+      setOpenGroups(nextOpen);
       setError("กรุณากรอกข้อมูลผู้ถือตั๋วให้ครบทุกช่องที่มีเครื่องหมาย *");
       return;
     }
-    if (linkedHolderKey && !buyerComplete) {
-      setError("กรุณากรอกข้อมูลผู้สั่งซื้อ/ผู้ติดต่อให้ครบ");
+    if (!buyerComplete) {
+      setError("กรุณากรอกข้อมูลผู้สั่งซื้อ / ผู้ติดต่อให้ครบทุกช่องที่มีเครื่องหมาย *");
       return;
     }
     setError(null);
-    setStep(1);
+    // ย่อทุกกลุ่มเป็น default ในหน้ายืนยันตาม Figma 427:2350
+    const collapsed: Record<string, boolean> = {};
+    holderGroups.forEach((g) => {
+      collapsed[g.packageId] = false;
+    });
+    setOpenGroups(collapsed);
+    setStep(2);
   }
 
   function confirmOrder() {
@@ -166,8 +303,10 @@ export function ClientBooking({
     });
     actions.startPaymentTimer(order.id);
     setActiveOrder(order);
-    setStep(2);
+    setTicketsExpanded(false);
+    setFile(null);
     setError(null);
+    setStep(3);
   }
 
   async function confirmPayment() {
@@ -184,263 +323,740 @@ export function ClientBooking({
     setSubmitted(true);
   }
 
+  function copyText(text: string, label: string) {
+    navigator.clipboard?.writeText(text);
+    setCopied(label);
+    window.setTimeout(() => setCopied((c) => (c === label ? null : c)), 2200);
+  }
+
+  function pickFile(f: File | null) {
+    if (!f) return;
+    setFile(f);
+    setError(null);
+  }
+
   const liveOrder = activeOrder ? state.orders.find((o) => o.id === activeOrder.id) : undefined;
   const deadlineMs = liveOrder?.paymentDeadlineAtMs;
+  const remainingMs = deadlineMs ? Math.max(0, deadlineMs - now) : 0;
+  const urgent = Boolean(deadlineMs && remainingMs < 5 * 60 * 1000);
   const expired = Boolean(deadlineMs && now >= deadlineMs && liveOrder?.status === ORDER_STATUS.AWAITING_PAYMENT);
   const cancelled = liveOrder?.status === ORDER_STATUS.CANCELLED;
   const myProofs = activeOrder ? state.proofs.filter((p) => p.orderId === activeOrder.id) : [];
 
+  /* =========================================================
+     Screen 1: หน้าหลักเลือกแพ็กเกจ (Figma 259:403)
+     ========================================================= */
   if (screen === "home") {
+    const venueParts = state.event.venue.split("(");
+    const venueMain = venueParts[0].trim();
+    const venueSub = venueParts[1] ? `(${venueParts[1]}` : "";
+
     return (
       <>
-        <Card title={state.event.name} subtitle={state.event.tagline}>
-          <div className="event-meta">
-            <span>📅 {state.event.date}</span>
-            <span>⏰ {state.event.time}</span>
-            <span>📍 {state.event.venue}</span>
-          </div>
-        </Card>
-
-        <Card title="แพ็กเกจตั๋วเข้างาน" subtitle="แสดงตามข้อมูลที่ผู้ดูแลระบบเพิ่มและเปิดใช้งาน (Q29)">
-          {visiblePackages.length === 0 ? (
-            <Empty>ยังไม่มีแพ็กเกจที่เปิดขาย</Empty>
-          ) : (
-            <div className="pkg-grid">
-              {visiblePackages.map((p) => (
-                <div className={`pkg-card ${p.isRecommended ? "recommended" : ""}`} key={p.id}>
-                  <div className="pkg-head">
-                    <h3>{p.name}</h3>
-                    {p.isRecommended && <Badge tone="ok">แนะนำ</Badge>}
-                  </div>
-                  <div className="pkg-price">{fmtBaht(p.pricePerTicket)} <small>/ ใบ</small></div>
-                  <p className="muted">คงเหลือ {p.totalTickets - p.soldCount} / {p.totalTickets} ใบ</p>
-                  <div className="divider" />
-                  <strong>สิทธิ์ที่จะได้รับ</strong>
-                  <ul className="benefits">
-                    {p.benefits.map((b, i) => (
-                      <li key={i} style={{ fontWeight: b.bold ? 700 : 400 }}>
-                        {b.bold ? "★ " : "• "}{b.text}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="qty-row">
-                    <span>จำนวน</span>
-                    <div className="qty-control">
-                      <button onClick={() => setQty(p.id, (selection[p.id] ?? 0) - 1)}>−</button>
-                      <b>{selection[p.id] ?? 0}</b>
-                      <button onClick={() => setQty(p.id, (selection[p.id] ?? 0) + 1)}>+</button>
-                    </div>
-                  </div>
+        <section className="hero-card">
+          <h1>{state.event.name}</h1>
+          <p className="hero-tagline">{state.event.tagline}</p>
+          <div className="hero-meta-grid">
+            <div className="hero-meta-item">
+              <span className="hero-meta-icon"><IconCalendar size={20} /></span>
+              <div>
+                <div className="hero-meta-label">วันที่จัดงาน</div>
+                <div className="hero-meta-val">{state.event.date}</div>
+              </div>
+            </div>
+            <div className="hero-meta-item">
+              <span className="hero-meta-icon"><IconClock size={20} /></span>
+              <div>
+                <div className="hero-meta-label">เวลาจัดงาน</div>
+                <div className="hero-meta-val">{state.event.time}</div>
+              </div>
+            </div>
+            <div className="hero-meta-item span-2">
+              <span className="hero-meta-icon"><IconMapPin size={20} /></span>
+              <div>
+                <div className="hero-meta-label">สถานที่จัดงาน</div>
+                <div className="hero-meta-val">
+                  {venueMain} {venueSub && <small>{venueSub}</small>}
                 </div>
-              ))}
+              </div>
             </div>
-          )}
-          <div className="summary-bar">
-            <div>
-              เลือกแล้ว <b>{totalTickets}</b> ใบ • ยอดรวม <b>{fmtBaht(totalPrice)}</b>
-            </div>
-            <button className="btn btn-primary" disabled={totalTickets === 0} onClick={startBooking}>
-              จองตั๋วเข้างาน →
-            </button>
           </div>
-        </Card>
+        </section>
+
+        <div className="section-intro">
+          <h2>แพ็กเกจตั๋วเข้างาน</h2>
+          <p>เลือกตั๋วที่ใช่สำหรับคุณและเพื่อน ๆ ศิษย์เก่ามงฟอร์ต แล้วกดดำเนินการต่อเพื่อกรอกข้อมูลและชำระเงินได้เลย</p>
+        </div>
+
+        {visiblePackages.length === 0 ? (
+          <Empty>ยังไม่มีแพ็กเกจที่เปิดขาย</Empty>
+        ) : (
+          <div className="pkg-grid">
+            {visiblePackages.map((p) => {
+              const qty = selection[p.id] ?? 0;
+              const remaining = p.totalTickets - p.soldCount;
+              return (
+                <article
+                  key={p.id}
+                  className={`ticket-card ${p.isRecommended ? "recommended" : ""} ${qty > 0 ? "selected" : ""}`}
+                >
+                  {p.isRecommended && <span className="ticket-rec-badge">แนะนำ</span>}
+                  <div className="ticket-top">
+                    <div className="ticket-name-row">
+                      <span className="ticket-dot"><IconTicket size={14} /></span>
+                      <h3>{p.name}</h3>
+                    </div>
+                    <div className="ticket-price">
+                      {p.pricePerTicket.toLocaleString("th-TH")} <small>บาท / ใบ</small>
+                    </div>
+                    <span className="ticket-quota">คงเหลือ {remaining} / {p.totalTickets} ใบ</span>
+                    <div className="ticket-divider" />
+                    <div className="ticket-benefits-label">สิทธิ์ที่จะได้รับ</div>
+                    <ul className="ticket-benefits">
+                      {p.benefits.map((b, i) => (
+                        <li key={i} style={{ fontWeight: b.bold ? 700 : 400 }}>
+                          <IconCheck size={16} />
+                          <span>{b.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="ticket-tear" aria-hidden="true">
+                    <div className="ticket-tear-line" />
+                  </div>
+
+                  <div className="ticket-stub">
+                    {qty === 0 ? (
+                      <button
+                        type="button"
+                        className="btn btn-stub"
+                        disabled={remaining <= 0}
+                        onClick={() => setQty(p.id, 1)}
+                      >
+                        {remaining <= 0 ? "ตั๋วหมดแล้ว" : "เลือกแพ็กเกจนี้"}
+                      </button>
+                    ) : (
+                      <div className="qty-control-stub" aria-label={`จำนวนแพ็กเกจ ${p.name}`}>
+                        <button type="button" onClick={() => setQty(p.id, qty - 1)} aria-label="ลดจำนวน">−</button>
+                        <b>{qty} ใบ</b>
+                        <button
+                          type="button"
+                          onClick={() => setQty(p.id, qty + 1)}
+                          disabled={qty >= remaining}
+                          aria-label="เพิ่มจำนวน"
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        <div className={`selection-bar ${totalTickets > 0 ? "active" : ""}`}>
+          <div>
+            <div>
+              เลือกแล้ว <b>{totalTickets}</b> ใบ · ยอดรวม <b className="amount">{fmtBaht(totalPrice)}</b>
+            </div>
+            {summaryItems.length > 0 && (
+              <div className="selection-chips">
+                {summaryItems.map((item) => (
+                  <Badge key={item.id} tone="navy">
+                    {item.name} × {item.quantity}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+          <button type="button" className="btn btn-primary" disabled={totalTickets === 0} onClick={startBooking}>
+            ดำเนินการจองตั๋ว →
+          </button>
+        </div>
       </>
     );
   }
 
+  /* =========================================================
+     Screen 2–4: Flow (Step 2 กรอกข้อมูล / Step 3 ยืนยัน / Step 4 ชำระเงิน)
+     ========================================================= */
   return (
     <>
-      {/* เส้น Step Indicator เริ่มที่ขั้น "กรอกข้อมูลผู้ถือตั๋ว" (Q6a) */}
-      <Card>
-        <Stepper steps={BOOKING_STEPS} current={step} startNumber={2} />
-      </Card>
+      <Stepper steps={BOOKING_STEPS} current={step} startNumber={1} />
 
-      {step === 0 && (
-        <Card title="กรอกข้อมูลผู้ถือตั๋ว" subtitle="ช่องที่มี * จำเป็นต้องกรอกทั้งหมด (Q2)">
-          <div className="progress-wrap">
-            <div className="progress-label">
-              ความคืบหน้าการกรอกข้อมูลผู้ถือตั๋ว {completedHolders}/{holders.length} ใบ
-            </div>
-            <div className="progress-bar"><div style={{ width: `${progress}%` }} /></div>
-          </div>
-
-          {holders.map((h, idx) => (
-            <div className="holder-box" key={h.key}>
-              <div className="holder-head">
-                <b>{h.packageName} • ผู้ถือตั๋วลำดับที่ {idx + 1}</b>
-                <label className="check-inline">
-                  <input
-                    type="checkbox"
-                    checked={linkedHolderKey === h.key}
-                    onChange={() => chooseBuyerHolder(h.key)}
-                  />
-                  ใช้ข้อมูลนี้เป็นผู้สั่งซื้อ / ผู้ติดต่อ
-                </label>
-              </div>
-              <div className="form-grid">
-                <Field label="ชื่อ" required>
-                  <input value={h.firstName} onChange={(e) => updateHolder(h.key, { firstName: e.target.value })} placeholder="ชื่อ" />
-                </Field>
-                <Field label="นามสกุล" required>
-                  <input value={h.lastName} onChange={(e) => updateHolder(h.key, { lastName: e.target.value })} placeholder="นามสกุล" />
-                </Field>
-                <Field label="Email" required>
-                  <input type="email" value={h.email} onChange={(e) => updateHolder(h.key, { email: e.target.value })} placeholder="name@example.com" />
-                </Field>
-                <Field label="เบอร์โทรศัพท์" required>
-                  <input value={h.phone} onChange={(e) => updateHolder(h.key, { phone: e.target.value })} placeholder="08xxxxxxxx" />
-                </Field>
-                <Field label="ปีที่จบการศึกษา (พ.ศ.)" required>
-                  <select value={h.graduationYear} onChange={(e) => updateHolder(h.key, { graduationYear: Number(e.target.value) })}>
-                    {ALL_YEARS_BE.map((y) => <option key={y} value={y}>{y}</option>)}
-                  </select>
-                </Field>
-              </div>
-            </div>
-          ))}
-
-          <h3>ข้อมูลผู้สั่งซื้อ / ผู้ติดต่อ</h3>
-          <p className="muted">
-            {linkedHolderKey
-              ? "ซิงก์กับผู้ถือตั๋วที่เลือก: แก้ที่ใดที่หนึ่ง ข้อมูลทั้งสองจะอัปเดตตรงกัน (Q3, Q5)"
-              : "ไม่บังคับเลือกผู้ถือตั๋ว สามารถกรอกข้อมูลผู้สั่งซื้ออื่นได้เลย (Q4)"}
-          </p>
-          <div className="form-grid">
-            <Field label="ชื่อ" required><input value={buyer.firstName} onChange={(e) => updateBuyer({ firstName: e.target.value })} /></Field>
-            <Field label="นามสกุล" required><input value={buyer.lastName} onChange={(e) => updateBuyer({ lastName: e.target.value })} /></Field>
-            <Field label="Email (ใช้ส่งผลตรวจชำระเงิน)" required><input type="email" value={buyer.email} onChange={(e) => updateBuyer({ email: e.target.value })} /></Field>
-            <Field label="เบอร์โทรศัพท์" required><input value={buyer.phone} onChange={(e) => updateBuyer({ phone: e.target.value })} /></Field>
-          </div>
-          {error && <p className="alert err">{error}</p>}
-          <div className="actions-row">
-            <button className="btn btn-ghost" onClick={() => setScreen("home")}>← ย้อนกลับ (ข้อมูลยังคงอยู่)</button>
-            <button className="btn btn-primary" onClick={goConfirm}>ถัดไป: ยืนยันคำสั่งซื้อ →</button>
-          </div>
-        </Card>
-      )}
-
+      {/* ---------------- Step 2: กรอกข้อมูลผู้ถือตั๋ว (427:791) ---------------- */}
       {step === 1 && (
-        <Card title="ยืนยันคำสั่งซื้อ" subtitle="แก้ไขข้อมูลได้ แต่เพิ่มรายการตั๋วไม่ได้ (E7.3)">
-          <h3>ผู้สั่งซื้อ / ผู้ติดต่อ</h3>
-          <div className="form-grid">
-            <Field label="ชื่อ" required><input value={buyer.firstName} onChange={(e) => updateBuyer({ firstName: e.target.value })} /></Field>
-            <Field label="นามสกุล" required><input value={buyer.lastName} onChange={(e) => updateBuyer({ lastName: e.target.value })} /></Field>
-            <Field label="Email" required><input type="email" value={buyer.email} onChange={(e) => updateBuyer({ email: e.target.value })} /></Field>
-            <Field label="เบอร์โทรศัพท์" required><input value={buyer.phone} onChange={(e) => updateBuyer({ phone: e.target.value })} /></Field>
+        <>
+          <div className="page-head">
+            <div>
+              <h1>กรอกข้อมูลผู้ถือตั๋ว</h1>
+              <p>
+                คำสั่งซื้อนี้มี {holderGroups.length} แพ็กเกจ รวม {holders.length} ใบ กรอกข้อมูลให้ครบทุกกลุ่มก่อนไปขั้นถัดไป ·{" "}
+                <span className="req">*</span> จำเป็นต้องกรอก
+              </p>
+            </div>
           </div>
-          <div className="divider" />
-          <h3>ผู้ถือตั๋วแต่ละใบ</h3>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>แพ็กเกจ</th><th>ชื่อ-นามสกุล</th><th>Email</th><th>เบอร์โทร</th><th>ปีจบ</th></tr></thead>
-              <tbody>
-                {holders.map((h) => (
-                  <tr key={h.key}>
-                    <td>{h.packageName}</td>
-                    <td><input className="cell-input" value={`${h.firstName} ${h.lastName}`}
-                      onChange={(e) => { const [firstName, ...rest] = e.target.value.split(" "); updateHolder(h.key, { firstName, lastName: rest.join(" ") }); }} /></td>
-                    <td><input className="cell-input" value={h.email} onChange={(e) => updateHolder(h.key, { email: e.target.value })} /></td>
-                    <td><input className="cell-input" value={h.phone} onChange={(e) => updateHolder(h.key, { phone: e.target.value })} /></td>
-                    <td>{h.graduationYear}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+
+          <div className="progress-wrap">
+            <div className="progress-bar">
+              <div style={{ width: `${progress}%` }} />
+            </div>
+            <div className="progress-label">
+              กรอกแล้ว {completedHolders} คน จาก {holders.length} คน ({progress}%)
+            </div>
           </div>
-          <div className="summary-bar">
-            <div>จำนวน <b>{totalTickets}</b> ใบ • ยอดรวม <b>{fmtBaht(totalPrice)}</b></div>
+
+          <div className="flow-layout">
+            <div>
+              {holderGroups.map((group) => {
+                const doneCount = group.rows.filter(({ row }) => isHolderDone(row)).length;
+                const allDone = doneCount === group.rows.length;
+                const anyStarted = group.rows.some(
+                  ({ row }) => row.firstName || row.lastName || row.email || row.phone,
+                );
+                const isOpen = Boolean(openGroups[group.packageId]);
+                const firstNum = group.rows[0].index + 1;
+                const lastNum = group.rows[group.rows.length - 1].index + 1;
+                const rangeText =
+                  firstNum === lastNum
+                    ? `ข้อมูลผู้ถือตั๋วคนที่ ${firstNum} (1 ใบ)`
+                    : `ข้อมูลผู้ถือตั๋วคนที่ ${firstNum}-${lastNum} (${group.rows.length} ใบ)`;
+                const tabClass =
+                  group.packageName.toUpperCase() === "PREMIUM"
+                    ? "pkg-premium"
+                    : group.packageName.toUpperCase() === "VIP"
+                      ? "pkg-vip"
+                      : "";
+
+                return (
+                  <div className="acc-group" key={group.packageId}>
+                    <button
+                      type="button"
+                      className="acc-header"
+                      onClick={() =>
+                        setOpenGroups((prev) => ({ ...prev, [group.packageId]: !isOpen }))
+                      }
+                    >
+                      <div className="acc-header-top">
+                        <span className={`acc-pkg-tab ${tabClass}`}>{group.packageName}</span>
+                        <span className="acc-header-right">
+                          <Badge tone={allDone ? "ok" : anyStarted ? "warn" : "neutral"}>
+                            {allDone ? "กรอกเสร็จสิ้น" : anyStarted ? "กำลังกรอก" : "ยังไม่กรอก"}
+                          </Badge>
+                          {isOpen ? <IconChevronUp size={20} /> : <IconChevronDown size={20} />}
+                        </span>
+                      </div>
+                      <span className="acc-header-sub">{rangeText}</span>
+                    </button>
+
+                    {isOpen && (
+                      <div className="acc-body">
+                        {group.rows.map(({ row, index }) => (
+                          <div className="holder-inner" key={row.key}>
+                            <div className="holder-inner-head">
+                              <span>ข้อมูลผู้ถือตั๋วคนที่ {index + 1}</span>
+                              {isHolderDone(row) && <Badge tone="ok">✓ ครบแล้ว</Badge>}
+                            </div>
+                            <div className="form-grid">
+                              <Field label="ชื่อ" required>
+                                <input
+                                  value={row.firstName}
+                                  onChange={(e) => updateHolder(row.key, { firstName: e.target.value })}
+                                  placeholder="กรอกชื่อ"
+                                />
+                              </Field>
+                              <Field label="นามสกุล" required>
+                                <input
+                                  value={row.lastName}
+                                  onChange={(e) => updateHolder(row.key, { lastName: e.target.value })}
+                                  placeholder="กรอกนามสกุล"
+                                />
+                              </Field>
+                              <Field label="Email" required>
+                                <input
+                                  type="email"
+                                  value={row.email}
+                                  onChange={(e) => updateHolder(row.key, { email: e.target.value })}
+                                  placeholder="name@example.com"
+                                />
+                              </Field>
+                              <Field label="เบอร์โทรศัพท์" required>
+                                <input
+                                  value={row.phone}
+                                  onChange={(e) => updateHolder(row.key, { phone: e.target.value })}
+                                  placeholder="08xxxxxxxx"
+                                />
+                              </Field>
+                              <Field label="ปีที่จบการศึกษา (พ.ศ.)" required>
+                                <select
+                                  value={row.graduationYear}
+                                  onChange={(e) =>
+                                    updateHolder(row.key, { graduationYear: Number(e.target.value) })
+                                  }
+                                >
+                                  {ALL_YEARS_BE.map((y) => (
+                                    <option key={y} value={y}>{y}</option>
+                                  ))}
+                                </select>
+                              </Field>
+                            </div>
+                            <div className="holder-inner-foot">
+                              <label className="check-inline">
+                                <input
+                                  type="checkbox"
+                                  checked={linkedHolderKey === row.key}
+                                  onChange={() => chooseBuyerHolder(row.key)}
+                                />
+                                ใช้ข้อมูลนี้เป็นผู้สั่งซื้อ / ผู้ติดต่อ
+                              </label>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              <Card
+                title="ข้อมูลผู้สั่งซื้อ / ผู้ติดต่อ"
+                subtitle={
+                  linkedHolderKey
+                    ? "ซิงก์กับผู้ถือตั๋วที่เลือกไว้ แก้ที่ใดที่หนึ่งข้อมูลทั้งสองจะอัปเดตตรงกัน"
+                    : "เลือกจากผู้ถือตั๋วด้านบน หรือกรอกข้อมูลผู้ติดต่อแยกต่างหากได้เลย"
+                }
+              >
+                <div className="form-grid">
+                  <Field label="ชื่อ" required>
+                    <input value={buyer.firstName} onChange={(e) => updateBuyer({ firstName: e.target.value })} placeholder="กรอกชื่อ" />
+                  </Field>
+                  <Field label="นามสกุล" required>
+                    <input value={buyer.lastName} onChange={(e) => updateBuyer({ lastName: e.target.value })} placeholder="กรอกนามสกุล" />
+                  </Field>
+                  <Field label="Email (ใช้รับผลตรวจชำระเงิน)" required>
+                    <input type="email" value={buyer.email} onChange={(e) => updateBuyer({ email: e.target.value })} placeholder="name@example.com" />
+                  </Field>
+                  <Field label="เบอร์โทรศัพท์" required>
+                    <input value={buyer.phone} onChange={(e) => updateBuyer({ phone: e.target.value })} placeholder="08xxxxxxxx" />
+                  </Field>
+                </div>
+              </Card>
+
+              {error && <p className="alert err" role="alert">{error}</p>}
+              <div className="actions-row">
+                <button type="button" className="btn btn-ghost" onClick={() => setScreen("home")}>
+                  ย้อนกลับ
+                </button>
+                <button type="button" className="btn btn-primary" onClick={goConfirm}>
+                  ยืนยันการกรอกข้อมูล
+                </button>
+              </div>
+            </div>
+
+            <OrderSummaryCard items={summaryItems} totalTickets={totalTickets} totalPrice={totalPrice} />
           </div>
-          {error && <p className="alert err">{error}</p>}
-          <div className="actions-row">
-            <button className="btn btn-ghost" onClick={() => setStep(0)}>← ย้อนกลับ</button>
-            <button className="btn btn-primary" onClick={confirmOrder}>ยืนยันคำสั่งซื้อ →</button>
-          </div>
-        </Card>
+        </>
       )}
 
-      {step === 2 && liveOrder && (
+      {/* ---------------- Step 3: ยืนยันคำสั่งซื้อ (427:2350) ---------------- */}
+      {step === 2 && (
+        <>
+          <div className="page-head">
+            <div>
+              <h1>ยืนยันคำสั่งซื้อ</h1>
+              <p>ตรวจสอบรายการและข้อมูลผู้ถือตั๋วให้ถูกต้องก่อนไปชำระเงิน (แก้ไขได้ แต่เพิ่มรายการตั๋วไม่ได้)</p>
+            </div>
+          </div>
+
+          <div className="flow-layout">
+            <div>
+              <div className="section-card">
+                <div className="section-card-head">ข้อมูลผู้สั่งซื้อ / ผู้ติดต่อ</div>
+                <div className="section-card-body">
+                  <div className="form-grid" style={{ marginBottom: 0 }}>
+                    <Field label="ชื่อ" required>
+                      <input value={buyer.firstName} onChange={(e) => updateBuyer({ firstName: e.target.value })} />
+                    </Field>
+                    <Field label="นามสกุล" required>
+                      <input value={buyer.lastName} onChange={(e) => updateBuyer({ lastName: e.target.value })} />
+                    </Field>
+                    <Field label="Email" required>
+                      <input type="email" value={buyer.email} onChange={(e) => updateBuyer({ email: e.target.value })} />
+                    </Field>
+                    <Field label="เบอร์โทรศัพท์" required>
+                      <input value={buyer.phone} onChange={(e) => updateBuyer({ phone: e.target.value })} />
+                    </Field>
+                  </div>
+                </div>
+              </div>
+
+              {holderGroups.map((group) => {
+                const isOpen = Boolean(openGroups[group.packageId]);
+                const firstNum = group.rows[0].index + 1;
+                const lastNum = group.rows[group.rows.length - 1].index + 1;
+                const rangeText =
+                  firstNum === lastNum
+                    ? `ข้อมูลผู้ถือตั๋วคนที่ ${firstNum} (1 ใบ)`
+                    : `ข้อมูลผู้ถือตั๋วคนที่ ${firstNum}-${lastNum} (${group.rows.length} ใบ)`;
+                const tabClass =
+                  group.packageName.toUpperCase() === "PREMIUM"
+                    ? "pkg-premium"
+                    : group.packageName.toUpperCase() === "VIP"
+                      ? "pkg-vip"
+                      : "";
+
+                return (
+                  <div className="acc-group" key={group.packageId}>
+                    <button
+                      type="button"
+                      className="acc-header"
+                      onClick={() =>
+                        setOpenGroups((prev) => ({ ...prev, [group.packageId]: !isOpen }))
+                      }
+                    >
+                      <div className="acc-header-top">
+                        <span className={`acc-pkg-tab ${tabClass}`}>{group.packageName}</span>
+                        <span className="acc-header-right">
+                          <Badge tone="ok">กรอกเสร็จสิ้น</Badge>
+                          {isOpen ? <IconChevronUp size={20} /> : <IconChevronDown size={20} />}
+                        </span>
+                      </div>
+                      <span className="acc-header-sub">{rangeText}</span>
+                    </button>
+                    {isOpen && (
+                      <div className="acc-body">
+                        {group.rows.map(({ row, index }) => (
+                          <div className="holder-inner" key={row.key}>
+                            <div className="holder-inner-head">
+                              <span>ผู้ถือตั๋วคนที่ {index + 1}</span>
+                              <span className="small">ปีจบ {row.graduationYear}</span>
+                            </div>
+                            <div className="form-grid" style={{ marginBottom: 0 }}>
+                              <Field label="ชื่อ" required>
+                                <input value={row.firstName} onChange={(e) => updateHolder(row.key, { firstName: e.target.value })} />
+                              </Field>
+                              <Field label="นามสกุล" required>
+                                <input value={row.lastName} onChange={(e) => updateHolder(row.key, { lastName: e.target.value })} />
+                              </Field>
+                              <Field label="Email" required>
+                                <input type="email" value={row.email} onChange={(e) => updateHolder(row.key, { email: e.target.value })} />
+                              </Field>
+                              <Field label="เบอร์โทรศัพท์" required>
+                                <input value={row.phone} onChange={(e) => updateHolder(row.key, { phone: e.target.value })} />
+                              </Field>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {error && <p className="alert err" role="alert">{error}</p>}
+              <div className="actions-row">
+                <button type="button" className="btn btn-ghost" onClick={() => setStep(1)}>
+                  ย้อนกลับ
+                </button>
+                <button type="button" className="btn btn-primary" onClick={confirmOrder}>
+                  ยืนยันคำสั่งซื้อ
+                </button>
+              </div>
+            </div>
+
+            <OrderSummaryCard items={summaryItems} totalTickets={totalTickets} totalPrice={totalPrice} />
+          </div>
+        </>
+      )}
+
+      {/* ---------------- Step 4: ชำระเงิน (431:4152) ---------------- */}
+      {step === 3 && liveOrder && (
         <>
           {submitted ? (
-            <Card title="ยืนยันการส่งหลักฐานเพื่อให้ผู้ดูแลระบบตรวจสอบ">
-              <Badge tone="info">{liveOrder.status}</Badge>
-              <p>เลขที่คำสั่งซื้อ: <b>{liveOrder.orderNumber}</b></p>
-              <div className="notice">
-                ระบบจะส่งอีเมลแจ้งผลการตรวจสอบพร้อมเลขที่ตั๋วเข้างาน ไปยังอีเมลที่คุณระบุไว้<br />
-                นำเลขที่ตั๋วไปตรวจสอบข้อมูลตั๋วและใช้งาน Business Matching ได้<br />
-                กรุณารอรับอีเมลแจ้งผลการตรวจสอบ
-              </div>
-              <div className="actions-row">
-                <button className="btn btn-ghost" onClick={() => { navigator.clipboard?.writeText(liveOrder.orderNumber); setCopied(true); }}>
-                  {copied ? "คัดลอกแล้ว ✓" : "คัดลอกเลขคำสั่งซื้อ"}
-                </button>
-                <button className="btn btn-primary" onClick={onGoLookup}>ตรวจสอบสถานะคำสั่งซื้อ →</button>
+            <Card>
+              <div style={{ textAlign: "center", padding: "1.25rem 0.5rem" }}>
+                <Badge tone="info">{liveOrder.status}</Badge>
+                <h2 style={{ marginTop: "0.75rem" }}>ยืนยันการส่งหลักฐานเพื่อให้ผู้ดูแลระบบตรวจสอบ</h2>
+                <p className="muted" style={{ fontSize: "1.05rem" }}>
+                  เลขที่คำสั่งซื้อ: <b style={{ color: "var(--navy-deep)" }}>{liveOrder.orderNumber}</b>
+                </p>
+                <div className="notice info" style={{ textAlign: "left", maxWidth: 640, margin: "1.25rem auto" }}>
+                  ระบบจะส่งอีเมลแจ้งผลการตรวจสอบพร้อมเลขที่ตั๋วเข้างาน ไปยังอีเมลที่คุณระบุไว้<br />
+                  นำเลขที่ตั๋วไปตรวจสอบข้อมูลตั๋วและใช้งาน Business Matching ได้<br />
+                  กรุณารอรับอีเมลแจ้งผลการตรวจสอบ
+                </div>
+                <div className="actions-row" style={{ justifyContent: "center" }}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => copyText(liveOrder.orderNumber, "order")}
+                  >
+                    <IconCopy size={16} />
+                    {copied === "order" ? "คัดลอกแล้ว ✓" : "คัดลอกเลขคำสั่งซื้อ"}
+                  </button>
+                  <button type="button" className="btn btn-primary" onClick={onGoLookup}>
+                    ตรวจสอบสถานะคำสั่งซื้อ →
+                  </button>
+                </div>
               </div>
             </Card>
           ) : cancelled ? (
             <Card title="คำสั่งซื้อถูกยกเลิก">
               <Badge tone="err">{ORDER_STATUS.CANCELLED}</Badge>
-              <p>หมดกำหนดเวลาชำระเงิน ผู้ใช้งานไม่สามารถทำรายการใด ๆ ได้ทั้งสิ้น กรุณาทำรายการสั่งซื้อใหม่</p>
-              <button className="btn btn-primary" onClick={() => setScreen("home")}>กลับหน้าแรกเพื่อจองใหม่</button>
+              <p style={{ marginTop: "0.75rem" }}>
+                หมดกำหนดเวลาชำระเงิน ผู้ใช้งานไม่สามารถทำรายการใด ๆ ได้ทั้งสิ้น กรุณาทำรายการสั่งซื้อใหม่
+              </p>
+              <button type="button" className="btn btn-primary" onClick={() => setScreen("home")}>
+                กลับหน้าแรกเพื่อจองใหม่
+              </button>
             </Card>
           ) : (
-            <Card
-              title="ชำระเงิน"
-              subtitle={`เลขที่คำสั่งซื้อ ${liveOrder.orderNumber}`}
-              right={<Badge tone={expired ? "err" : "warn"}>⏱ {expired ? "00:00" : fmtCountdown(deadlineMs)}</Badge>}
-            >
-              <div className="pay-grid">
-                <div>
-                  <h3>บัญชีสำหรับการชำระเงิน (placeholder)</h3>
-                  <div className="bank-box">
-                    <b>ธนาคารตัวอย่าง (แทนที่ด้วยข้อมูลจริงภายหลัง)</b><br />
-                    ชื่อบัญชี: Montfort Alumni Association<br />
-                    เลขบัญชี: 000-0-00000-0<br />
-                    ยอดที่ต้องชำระ: <b>{fmtBaht(liveOrder.totalAmount)}</b>
-                  </div>
-                  <h3>ข้อมูลผู้สั่งซื้อ</h3>
-                  <p>{liveOrder.buyer.firstName} {liveOrder.buyer.lastName} • {liveOrder.buyer.email} • {liveOrder.buyer.phone}</p>
-                  <h3>รายละเอียดคำสั่งซื้อ</h3>
-                  <ul>
-                    {liveOrder.items.map((i) => <li key={i.packageId}>{i.packageName} × {i.quantity} ใบ = {fmtBaht(i.unitPrice * i.quantity)}</li>)}
-                  </ul>
+            <>
+              <div className="pay-top-bar">
+                <div className="pay-order-title">
+                  เลขคำสั่งซื้อ <b>#{liveOrder.orderNumber}</b>
                 </div>
-                <div>
-                  <h3>อัปโหลดหลักฐานการชำระเงิน</h3>
-                  <p className="muted">รองรับ JPG, PNG, PDF ขนาดไม่เกิน 5 MB (1 ไฟล์ต่อคำสั่งซื้อ)</p>
+                <div className={`countdown-pill ${urgent || expired ? "danger" : ""}`} aria-live="polite">
+                  <IconClock size={18} />
+                  <span>เวลาที่เหลือในการชำระเงิน</span>
+                  <span className="countdown-num">{expired ? "00:00" : fmtCountdown(deadlineMs)}</span>
+                </div>
+              </div>
+
+              <div className="flow-layout">
+                <div className="card" style={{ marginBottom: 0 }}>
+                  <div className="pay-amount-banner">
+                    <span>ยอดที่ต้องชำระ</span>
+                    <strong>
+                      {liveOrder.totalAmount.toLocaleString("th-TH", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                      <small>บาท</small>
+                    </strong>
+                  </div>
+                  <h3 style={{ marginBottom: "0.25rem" }}>รายละเอียดบัญชีสำหรับการชำระเงิน</h3>
+                  <p className="small" style={{ marginBottom: "0.75rem" }}>
+                    สามารถเลือกวิธีชำระเงินได้ 2 วิธี เลือกวิธีใดวิธีหนึ่งด้านล่าง: สแกน QR หรือโอนผ่านเลขบัญชี
+                  </p>
+                  <div className="pay-methods-grid">
+                    <div className="pay-method-box">
+                      <h4>วิธีที่ 1: QR PAYMENT</h4>
+                      <div className="qr-frame">
+                        <PromptPayQrSvg />
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-ghost"
+                        onClick={() => copyText(BANK_ACCOUNT.accountNumber, "qr")}
+                      >
+                        <IconDownload size={15} />
+                        {copied === "qr" ? "บันทึก/คัดลอกข้อมูลแล้ว ✓" : "บันทึก QR (ตัวอย่าง)"}
+                      </button>
+                    </div>
+
+                    <div className="pay-method-box">
+                      <h4>วิธีที่ 2: โอนเงินผ่านเลขบัญชี</h4>
+                      <div className="kv-list" style={{ marginBottom: "1rem" }}>
+                        <div className="kv-row">
+                          <span>ชื่อธนาคาร</span>
+                          <b>{BANK_ACCOUNT.bankName}</b>
+                        </div>
+                        <div className="kv-row">
+                          <span>ชื่อบัญชีผู้รับ</span>
+                          <b>{BANK_ACCOUNT.accountName}</b>
+                        </div>
+                      </div>
+                      <div className="acct-copy-box">
+                        <div>
+                          <div className="small">เลขบัญชีผู้รับ</div>
+                          <b>{BANK_ACCOUNT.accountNumber}</b>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-navy"
+                          onClick={() => copyText(BANK_ACCOUNT.accountNumber, "bank")}
+                        >
+                          <IconCopy size={14} />
+                          {copied === "bank" ? "คัดลอกแล้ว" : "คัดลอก"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="small" style={{ marginTop: "0.9rem", marginBottom: 0 }}>
+                    หากทำรายการชำระเงินเกินเวลา คำสั่งซื้อจะถูกยกเลิกทันที · ชำระเสร็จแล้วอัปโหลดสลิปด้านล่าง
+                  </p>
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                  <div className="card" style={{ marginBottom: 0 }}>
+                    <h3 style={{ marginBottom: "0.65rem" }}>ข้อมูลผู้สั่งซื้อ</h3>
+                    <div className="kv-list">
+                      <div className="kv-row">
+                        <span>วันที่สั่งซื้อ</span>
+                        <b>{fmtDateTime(liveOrder.createdAtMs)}</b>
+                      </div>
+                      <div className="kv-row">
+                        <span>ผู้สั่งซื้อ</span>
+                        <b>{liveOrder.buyer.firstName} {liveOrder.buyer.lastName}</b>
+                      </div>
+                      <div className="kv-row">
+                        <span>อีเมลรับแจ้งผล</span>
+                        <b>{liveOrder.buyer.email}</b>
+                      </div>
+                      <div className="kv-row">
+                        <span>เบอร์โทรศัพท์</span>
+                        <b>{liveOrder.buyer.phone}</b>
+                      </div>
+                    </div>
+                  </div>
+
+                  <OrderSummaryCard
+                    items={summaryItems}
+                    totalTickets={liveOrder.ticketHolders.length}
+                    totalPrice={liveOrder.totalAmount}
+                  />
+                </div>
+              </div>
+
+              <Card title="อัปโหลดหลักฐานการชำระเงิน" className="mt-card" subtitle="1 ไฟล์ต่อคำสั่งซื้อ">
+                <div
+                  className={`dropzone ${dragOver ? "dragover" : ""}`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOver(true);
+                  }}
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragOver(false);
+                    pickFile(e.dataTransfer.files?.[0] ?? null);
+                  }}
+                >
                   <input
                     type="file"
                     accept=".jpg,.jpeg,.png,.pdf"
-                    onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError(null); }}
+                    onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
+                    aria-label="อัปโหลดหลักฐานการชำระเงิน"
                   />
-                  {file && <p className="muted">เลือกไฟล์: {file.name} ({(file.size / 1024).toFixed(0)} KB)</p>}
-                  <button className="btn btn-primary full" disabled={expired || !file} onClick={confirmPayment}>
-                    ยืนยันการชำระเงิน
-                  </button>
-                  {error && <p className="alert err">{error}</p>}
-                  {myProofs.length > 0 && (
-                    <div className="proof-history">
-                      <strong>ประวัติการอัปโหลด ({myProofs.length} ครั้ง)</strong>
-                      {myProofs.map((p) => (
-                        <div key={p.id} className="proof-item">
-                          📎 {p.fileName} — {fmtDateTime(p.uploadedAtMs)}
-                          {p.reviewResult && <Badge tone={p.reviewResult === "อนุมัติ" ? "ok" : "err"}>{p.reviewResult}</Badge>}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <button className="btn btn-link" onClick={() => actions.expireOrderNow(liveOrder.id)}>
-                    [จำลองหมดเวลา 30 นาที สำหรับทดสอบ]
-                  </button>
+                  <div className="dropzone-icon"><IconUpload size={22} /></div>
+                  <div className="dropzone-title">ลากไฟล์มาวาง หรือ คลิกเพื่อเลือกไฟล์</div>
+                  <div className="small">รองรับ JPG, PNG, PDF · ขนาดไม่เกิน 5 MB · 1 ไฟล์ต่อคำสั่งซื้อ</div>
                 </div>
+
+                {file && (
+                  <div className="dropzone-preview">
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.8rem" }}>
+                      {filePreview ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={filePreview}
+                          alt={file.name}
+                          style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 8, border: "1px solid var(--border)" }}
+                        />
+                      ) : (
+                        <IconFileText size={28} style={{ color: "var(--navy)" }} />
+                      )}
+                      <div>
+                        <b style={{ display: "block" }}>{file.name}</b>
+                        <span className="small">{(file.size / 1024).toFixed(0)} KB</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-danger-outline"
+                      onClick={() => setFile(null)}
+                    >
+                      <IconTrash size={14} />
+                      ลบไฟล์
+                    </button>
+                  </div>
+                )}
+
+                {myProofs.length > 0 && (
+                  <div className="proof-history">
+                    <strong>ประวัติการอัปโหลด ({myProofs.length} ครั้ง)</strong>
+                    {myProofs.map((p) => (
+                      <div key={p.id} className="proof-item">
+                        <IconFileText size={15} />
+                        <span>{p.fileName} — {fmtDateTime(p.uploadedAtMs)}</span>
+                        {p.reviewResult && (
+                          <Badge tone={p.reviewResult === "อนุมัติ" ? "ok" : "err"}>{p.reviewResult}</Badge>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+
+              <div className="acc-group">
+                <button
+                  type="button"
+                  className="acc-header"
+                  style={{ padding: "0.95rem 1.35rem", flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}
+                  onClick={() => setTicketsExpanded((v) => !v)}
+                >
+                  <strong style={{ color: "var(--navy-deep)" }}>
+                    รายละเอียดตั๋วเข้างาน ({liveOrder.ticketHolders.length} รายการ)
+                  </strong>
+                  {ticketsExpanded ? <IconChevronUp size={20} /> : <IconChevronDown size={20} />}
+                </button>
+                {ticketsExpanded && (
+                  <div className="acc-body">
+                    <div className="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>#</th>
+                            <th>ชื่อ-นามสกุล</th>
+                            <th>Email</th>
+                            <th>เบอร์โทร</th>
+                            <th>ปีจบ</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {liveOrder.ticketHolders.map((h, i) => (
+                            <tr key={i}>
+                              <td>{i + 1}</td>
+                              <td>{h.firstName} {h.lastName}</td>
+                              <td>{h.email}</td>
+                              <td>{h.phone}</td>
+                              <td>{h.graduationYear}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="divider" />
-              <h3>รายละเอียดตั๋วเข้างาน</h3>
-              <ul>
-                {liveOrder.ticketHolders.map((h, i) => (
-                  <li key={i}>{h.firstName} {h.lastName} • {h.email} • {h.phone} • ปีจบ {h.graduationYear}</li>
-                ))}
-              </ul>
-            </Card>
+
+              {error && <p className="alert err" role="alert">{error}</p>}
+
+              <div className="actions-row" style={{ justifyContent: "center" }}>
+                <button
+                  type="button"
+                  className="btn btn-link"
+                  onClick={() => actions.expireOrderNow(liveOrder.id)}
+                >
+                  [จำลองหมดเวลา 30 นาที สำหรับทดสอบ]
+                </button>
+                <button type="button" className="btn btn-ghost" onClick={() => setScreen("home")}>
+                  ยกเลิก
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={expired || !file}
+                  onClick={confirmPayment}
+                >
+                  ยืนยันการชำระเงิน
+                </button>
+              </div>
+            </>
           )}
         </>
       )}

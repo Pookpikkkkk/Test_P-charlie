@@ -6,7 +6,7 @@ import { AdminMasterData, AdminOrderHistory, AdminTicketHistory } from "@/compon
 import { ClientBooking } from "@/components/client-booking";
 import { ClientMatching } from "@/components/client-matching";
 import { EmailInbox, LookupCenter } from "@/components/client-lookup";
-import { Badge } from "@/components/common";
+import { IconMail, IconRefresh, IconUser } from "@/components/icons";
 import { isFirebaseConfigured } from "@/lib/firebase";
 import { EVENT_INFO } from "@/lib/schema";
 import { StoreProvider, useApp } from "@/lib/store";
@@ -23,19 +23,16 @@ const CLIENT_MENU: Array<{ key: ClientPage; label: string }> = [
   { key: "matching", label: "จับคู่ทางธุรกิจ" },
   { key: "lookup-order", label: "ตรวจสอบสถานะคำสั่งซื้อ" },
   { key: "lookup-ticket", label: "ตรวจสอบข้อมูลตั๋วเข้างาน" },
-  { key: "lookup-match", label: "ตรวจสอบข้อมูลการจับคู่" },
-  { key: "email", label: "กล่องอีเมลอัตโนมัติ" },
+  { key: "lookup-match", label: "ตรวจสอบข้อมูลการจับคู่ทางธุรกิจ" },
 ];
 
 const ADMIN_MENU: Array<{ key: AdminPage; label: string }> = [
   { key: "proof", label: "ตรวจสอบหลักฐานการชำระเงิน" },
   { key: "admin-matching", label: "จับคู่ทางธุรกิจ" },
-  { key: "match-history", label: "ประวัติการจับคู่" },
   { key: "packages", label: "จัดการแพ็กเกจตั๋วเข้างาน" },
   { key: "order-history", label: "ประวัติคำสั่งซื้อ" },
   { key: "ticket-history", label: "ประวัติตั๋วเข้างาน" },
   { key: "master", label: "Master data" },
-  { key: "email", label: "กล่องอีเมลอัตโนมัติ" },
 ];
 
 function Shell() {
@@ -55,75 +52,119 @@ function Shell() {
     setClientPage(page);
   };
 
+  const isEmailActive = role === "client" ? clientPage === "email" : adminPage === "email";
+
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-inner">
-          <div className="brand">
-            <div className="brand-mark">MC</div>
-            <div>
-              <div className="brand-title">P&apos;Charlie</div>
-              <div className="brand-sub">Montfort Alumni Business Networking</div>
-            </div>
-          </div>
+          <button
+            type="button"
+            className="brand-btn"
+            onClick={() => (role === "client" ? goClient("booking") : setAdminPage("proof"))}
+            title="กลับหน้าหลัก"
+          >
+            <span className="brand-circle">MC</span>
+            <span className="brand-meta">
+              <span className="brand-title">P&apos;Charlie</span>
+              <span className="brand-sub">Montfort Alumni</span>
+            </span>
+          </button>
+
+          <nav className="header-nav" aria-label="เมนูหลัก">
+            {role === "client" ? (
+              CLIENT_MENU.map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  className={clientPage === m.key ? "active" : ""}
+                  onClick={() => goClient(m.key)}
+                >
+                  {m.label}
+                </button>
+              ))
+            ) : state.adminLoggedIn ? (
+              ADMIN_MENU.map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  className={
+                    adminPage === m.key || (m.key === "admin-matching" && adminPage === "match-history")
+                      ? "active"
+                      : ""
+                  }
+                  onClick={() => setAdminPage(m.key)}
+                >
+                  {m.label}
+                </button>
+              ))
+            ) : (
+              <span className="nav-muted">เข้าสู่ระบบผู้ดูแลเพื่อใช้งานเมนู Admin</span>
+            )}
+          </nav>
+
           <div className="topbar-right">
-            <Badge tone={isFirebaseConfigured ? "ok" : "warn"}>
-              {isFirebaseConfigured ? "Firebase เชื่อมต่อแล้ว" : "Prototype · ข้อมูลจำลองในเครื่อง"}
-            </Badge>
-            <div className="role-switch">
-              <button className={role === "client" ? "active" : ""} onClick={() => setRole("client")}>
-                Client site
+            <button
+              type="button"
+              className={`top-icon-btn ${isEmailActive ? "active" : ""}`}
+              onClick={() => (role === "client" ? goClient("email") : setAdminPage("email"))}
+              title={`กล่องอีเมลอัตโนมัติ (${state.emailLogs.length})`}
+              aria-label="กล่องอีเมลอัตโนมัติ"
+            >
+              <IconMail size={16} />
+            </button>
+            <button
+              type="button"
+              className="top-icon-btn"
+              onClick={() => {
+                actions.resetDemo();
+                setProofFocusId(null);
+                setLookupKey((k) => k + 1);
+              }}
+              title="รีเซ็ตข้อมูลตัวอย่างทั้งหมด"
+              aria-label="รีเซ็ตข้อมูลตัวอย่าง"
+            >
+              <IconRefresh size={15} />
+            </button>
+            {role === "admin" && state.adminLoggedIn && (
+              <button
+                type="button"
+                className="admin-pill"
+                onClick={() => actions.adminLogout()}
+                title="คลิกเพื่อออกจากระบบผู้ดูแล"
+              >
+                <IconUser size={14} />
+                <span>admin</span>
               </button>
-              <button className={role === "admin" ? "active" : ""} onClick={() => setRole("admin")}>
-                Admin site
+            )}
+            <div className="role-switch" role="group" aria-label="สลับโหมดผู้ใช้งาน">
+              <button type="button" className={role === "client" ? "active" : ""} onClick={() => setRole("client")}>
+                Client
+              </button>
+              <button type="button" className={role === "admin" ? "active" : ""} onClick={() => setRole("admin")}>
+                Admin
               </button>
             </div>
-            <button
-              className="btn btn-sm btn-ghost"
-              onClick={() => { actions.resetDemo(); setProofFocusId(null); setLookupKey((k) => k + 1); }}
-              title="รีเซ็ตข้อมูลจำลองทั้งหมดกลับเป็นค่าเริ่มต้น"
-            >
-              ↺ รีเซ็ตข้อมูลตัวอย่าง
-            </button>
           </div>
         </div>
       </header>
 
-      <nav className="mainnav">
-        <div className="mainnav-inner">
-          {role === "client" ? (
-            CLIENT_MENU.map((m) => (
-              <button
-                key={m.key}
-                className={clientPage === m.key ? "active" : ""}
-                onClick={() => goClient(m.key)}
-              >
-                {m.label}
-              </button>
-            ))
-          ) : state.adminLoggedIn ? (
-            ADMIN_MENU.map((m) => (
-              <button
-                key={m.key}
-                className={adminPage === m.key ? "active" : ""}
-                onClick={() => setAdminPage(m.key)}
-              >
-                {m.label}
-              </button>
-            ))
-          ) : (
-            <span className="muted">เข้าสู่ระบบผู้ดูแลเพื่อใช้งานเมนู Admin</span>
-          )}
+      {!isFirebaseConfigured && (
+        <div className="proto-strip">
+          Prototype Mode · ข้อมูลจำลองเก็บในเครื่อง (พร้อมเชื่อม Firebase เมื่อตั้งค่า <code>.env.local</code>)
+          {state.emailLogs.length > 0 && ` · มีอีเมลอัตโนมัติใหม่ ${state.emailLogs.length} ฉบับ`}
         </div>
-      </nav>
+      )}
 
-      <main className="content">
+      <main className={`content ${role === "admin" ? "content-admin" : ""}`}>
         {role === "client" ? (
           <>
             {clientPage === "booking" && (
               <ClientBooking resumeOrderId={resumeOrderId} onGoLookup={() => goClient("lookup-order")} />
             )}
-            {clientPage === "matching" && <ClientMatching key={matchPrefill?.ticketNumber ?? "blank"} prefill={matchPrefill} />}
+            {clientPage === "matching" && (
+              <ClientMatching key={matchPrefill?.ticketNumber ?? "blank"} prefill={matchPrefill} />
+            )}
             {clientPage.startsWith("lookup-") && (
               <LookupCenter
                 key={`${clientPage}-${lookupKey}`}
@@ -150,11 +191,14 @@ function Shell() {
               <AdminProofReview focusOrderId={proofFocusId} onClearFocus={() => setProofFocusId(null)} />
             )}
             {adminPage === "admin-matching" && <AdminMatching onGoHistory={() => setAdminPage("match-history")} />}
-            {adminPage === "match-history" && <AdminMatchHistory />}
+            {adminPage === "match-history" && <AdminMatchHistory onGoQueue={() => setAdminPage("admin-matching")} />}
             {adminPage === "packages" && <AdminPackages />}
             {adminPage === "order-history" && (
               <AdminOrderHistory
-                onInspectProof={(orderId) => { setProofFocusId(orderId); setAdminPage("proof"); }}
+                onInspectProof={(orderId) => {
+                  setProofFocusId(orderId);
+                  setAdminPage("proof");
+                }}
               />
             )}
             {adminPage === "ticket-history" && <AdminTicketHistory />}
@@ -170,12 +214,12 @@ function Shell() {
         <footer className="footer footer-rich">
           <div className="footer-inner">
             <div className="footer-grid">
-              <div className="footer-brand">
-                <div className="brand">
-                  <div className="brand-mark">MC</div>
+              <div>
+                <div className="footer-brand-row">
+                  <span className="brand-circle">MC</span>
                   <div>
-                    <div className="brand-title">Montfort Alumni</div>
-                    <div className="brand-title">Business Networking</div>
+                    <div className="footer-brand-title">Montfort Alumni</div>
+                    <div className="footer-brand-title">Business Networking</div>
                   </div>
                 </div>
                 <p className="footer-tagline">
@@ -203,17 +247,15 @@ function Shell() {
             </div>
             <div className="footer-bottom">
               <span>© 2569 Montfort Alumni Business Networking</span>
-              <span className="footer-note">
-                P&apos;Charlie Prototype · เวลาทั้งหมดตามเครื่องผู้ใช้ (Device timezone) ·
-                Cloud Firestore พร้อมเชื่อมต่อเมื่อแทนที่ค่า <code>REPLACE_*</code> ใน <code>web/.env.local</code>
+              <span>
+                P&apos;Charlie Prototype · เวลาทั้งหมดตามเครื่องผู้ใช้ (Device timezone)
               </span>
             </div>
           </div>
         </footer>
       ) : (
         <footer className="footer">
-          P&apos;Charlie Prototype · เวลาทั้งหมดตามเครื่องผู้ใช้ (Device timezone) ·
-          Cloud Firestore พร้อมเชื่อมต่อเมื่อแทนที่ค่า <code>REPLACE_*</code> ใน <code>web/.env.local</code>
+          © 2569 Montfort Alumni Business Networking · P&apos;Charlie Prototype · เวลาทั้งหมดตามเครื่องผู้ใช้ (Device timezone)
         </footer>
       )}
     </div>

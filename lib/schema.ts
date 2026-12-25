@@ -137,10 +137,14 @@ export interface BusinessProfileDoc {
   ticketNumber: string;
   /** ชื่อ/นามสกุล/Email/เบอร์โทร ดึงจากผู้ถือตั๋ว แก้ไม่ได้ (E18.1) */
   holderSnapshot: { firstName: string; lastName: string; email: string; phone: string };
+  lineId?: string;
+  otherContact?: string;
   businessName: string; // "ชื่อธุรกิจ/แบนด์" (Q12)
   positionGroup: (typeof STATIC_OPTIONS.positions)[number];
   businessCategory: string; // จาก Master data "ประเภทธุรกิจ" 9 หมวด
   companySize: (typeof STATIC_OPTIONS.companySizes)[number];
+  website?: string;
+  bio?: string;
   interestedCategories: string[]; // สูงสุด 3 หมวด (Q14)
   businessNeed: (typeof STATIC_OPTIONS.businessNeeds)[number]; // 1 อย่าง (Q13)
   matchStatus: MatchStatus;

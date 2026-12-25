@@ -2,11 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { Badge, Card, Empty, Field, Modal, Toggle, statusTone } from "@/components/common";
+import { IconCheck, IconEye, IconFileText, IconPlus, IconShield, IconX } from "@/components/icons";
 import { fmtBaht, fmtDateTime } from "@/lib/format";
 import {
   MATCH_STATUS,
   ORDER_STATUS,
-  STATIC_OPTIONS,
   type BusinessProfileRecord,
   type OrderRecord,
   type PackageRecord,
@@ -31,26 +31,50 @@ export function AdminLogin() {
   }
 
   return (
-    <Card title="เข้าสู่ระบบผู้ดูแล (Admin Login)" subtitle="Prototype: กรอกรหัสผ่านใดก็ได้ที่ไม่ว่าง">
-      <div className="login-box">
-        <Field label="รหัสผ่าน" required>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && submit()}
-            placeholder="••••••"
-          />
-        </Field>
-        <button className="btn btn-primary" onClick={submit}>เข้าสู่ระบบ</button>
-        {error && <p className="alert err">{error}</p>}
-      </div>
-    </Card>
+    <div className="login-shell">
+      <Card>
+        <div style={{ textAlign: "center", marginBottom: "1.25rem" }}>
+          <div
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: "50%",
+              background: "var(--navy-soft)",
+              color: "var(--navy-deep)",
+              display: "inline-grid",
+              placeItems: "center",
+              marginBottom: "0.75rem",
+            }}
+          >
+            <IconShield size={26} />
+          </div>
+          <h1 style={{ fontSize: 24, marginBottom: "0.25rem" }}>เข้าสู่ระบบผู้ดูแล</h1>
+          <p className="small" style={{ marginBottom: 0 }}>
+            Prototype: กรอกรหัสผ่านใดก็ได้ที่ไม่ว่างเพื่อเข้าใช้งานระบบ Admin
+          </p>
+        </div>
+        <div className="login-box">
+          <Field label="รหัสผ่าน" required>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && submit()}
+              placeholder="••••••••"
+            />
+          </Field>
+          <button type="button" className="btn btn-primary" onClick={submit}>
+            เข้าสู่ระบบ
+          </button>
+          {error && <p className="alert err" role="alert">{error}</p>}
+        </div>
+      </Card>
+    </div>
   );
 }
 
 /* =========================================================
-   6.1 ตรวจสอบหลักฐานการชำระเงิน (Q22a)
+   6.1 ตรวจสอบหลักฐานการชำระเงิน (Figma 416:1062)
    ========================================================= */
 export function AdminProofReview({
   focusOrderId,
@@ -66,7 +90,6 @@ export function AdminProofReview({
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  /** คิวเรียงจากเวลาที่กดยืนยันการชำระเงินนานที่สุด → ใหม่ที่สุด */
   const queue = useMemo(
     () =>
       state.orders
@@ -77,17 +100,20 @@ export function AdminProofReview({
 
   const chosenId = focusOrderId ?? selectedId;
   const active = chosenId ? queue.find((o) => o.id === chosenId) ?? queue[0] : queue[0];
+  const activeProof = active ? state.proofs.find((p) => p.orderId === active.id) : undefined;
 
   function afterReview(msg: string) {
     setDoneMsg(msg);
     setError(null);
     setSelectedId(null);
-    onClearFocus?.(); // เมื่อตรวจเสร็จ ระบบแสดงรายการถัดไปโดยอัตโนมัติ
+    onClearFocus?.();
   }
 
   function approve(order: OrderRecord) {
     actions.approvePayment(order.id);
-    afterReview(`อนุมัติคำสั่งซื้อ ${order.orderNumber} แล้ว ออกเลขตั๋ว ${order.ticketHolders.length} ใบ และส่งอีเมลแจ้งผลเรียบร้อย`);
+    afterReview(
+      `อนุมัติคำสั่งซื้อ ${order.orderNumber} แล้ว ออกเลขตั๋ว ${order.ticketHolders.length} ใบ และส่งอีเมลแจ้งผลเรียบร้อย`,
+    );
   }
 
   function confirmReject() {
@@ -102,135 +128,235 @@ export function AdminProofReview({
     afterReview(`ปฏิเสธคำสั่งซื้อ ${order.orderNumber} คืนโควต้าทันที และส่งอีเมลแจ้งผลเรียบร้อย`);
   }
 
+  const ticketPkgForIndex = (order: OrderRecord, idx: number) => {
+    let cursor = 0;
+    for (const item of order.items) {
+      if (idx < cursor + item.quantity) return { name: item.packageName, price: item.unitPrice };
+      cursor += item.quantity;
+    }
+    return { name: order.items[0]?.packageName ?? "-", price: order.items[0]?.unitPrice ?? 0 };
+  };
+
   return (
     <>
-      {doneMsg && <div className="notice ok"><b>ดำเนินการสำเร็จ:</b> {doneMsg}</div>}
-      <Card
-        title="ตรวจสอบหลักฐานการชำระเงิน"
-        subtitle={`คิวรอตรวจสอบ ${queue.length} รายการ (เรียงนานที่สุด → ใหม่ที่สุด / แสดงครั้งละไม่เกิน 5 รายการ) · ผลที่ยืนยันแล้วเปลี่ยนไม่ได้`}
-      >
-        {queue.length === 0 ? (
-          <Empty>ไม่มีรายการรอตรวจสอบหลักฐานการชำระเงิน</Empty>
-        ) : (
-          <div className="scroll-list">
-            {queue.slice(0, 5).map((o) => {
-              const proof = state.proofs.find((p) => p.orderId === o.id);
-              const isActive = active?.id === o.id;
-              return (
-                <div className={`queue-item ${isActive ? "active" : ""}`} key={o.id}>
-                  <div className="card-head">
+      <div className="page-head">
+        <div>
+          <h1>ตรวจสอบหลักฐานการชำระเงิน</h1>
+          <p>
+            ตรวจสอบสลิปโอนเงินให้ตรงกับยอดและรายการสั่งซื้อ แล้วเลือกผลการตรวจสอบ ระบบจะแจ้งผลให้ผู้ซื้อทางอีเมลโดยอัตโนมัติ
+          </p>
+        </div>
+        <Badge tone={queue.length > 0 ? "info" : "ok"}>คิวรอตรวจสอบ {queue.length} รายการ</Badge>
+      </div>
+
+      {doneMsg && (
+        <div className="notice ok" role="status">
+          <b>ดำเนินการสำเร็จ:</b> {doneMsg}
+        </div>
+      )}
+
+      {queue.length === 0 ? (
+        <Empty>ไม่มีรายการรอตรวจสอบหลักฐานการชำระเงินในขณะนี้</Empty>
+      ) : (
+        <>
+          <div className="admin-pay-layout">
+            {/* Column 1: Queue List */}
+            <aside className="queue-col">
+              <div className="queue-col-label">คิวรอตรวจสอบ ({queue.length})</div>
+              <div className="queue-list-scroll">
+                {queue.slice(0, 5).map((o) => {
+                  const isActive = active?.id === o.id;
+                  return (
+                    <button
+                      type="button"
+                      key={o.id}
+                      className={`queue-card ${isActive ? "active" : ""}`}
+                      onClick={() => {
+                        onClearFocus?.();
+                        setSelectedId(o.id);
+                      }}
+                    >
+                      <div className="queue-card-top">
+                        <b>{o.orderNumber}</b>
+                        <b>{fmtBaht(o.totalAmount)}</b>
+                      </div>
+                      <div className="queue-card-name">
+                        {o.buyer.firstName} {o.buyer.lastName}
+                      </div>
+                      <div className="queue-card-meta">{fmtDateTime(o.updatedAtMs)}</div>
+                    </button>
+                  );
+                })}
+                {queue.length > 5 && (
+                  <p className="small" style={{ textAlign: "center" }}>
+                    แสดง 5 รายการที่รอนานที่สุด จากทั้งหมด {queue.length} รายการ
+                  </p>
+                )}
+              </div>
+            </aside>
+
+            {/* Column 2: Order Details + Ticket List */}
+            {active && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "1.1rem" }}>
+                <Card title="รายละเอียดคำสั่งซื้อ" className="no-mb" subtitle={`สถานะ: ${ORDER_STATUS.PAYMENT_REVIEW}`}>
+                  <div className="detail-grid">
                     <div>
-                      <b>{o.orderNumber}</b> — {o.buyer.firstName} {o.buyer.lastName}
-                      <div className="muted">ยืนยันชำระเมื่อ {fmtDateTime(o.updatedAtMs)}</div>
+                      <span>เลขที่คำสั่งซื้อ</span>
+                      <b>{active.orderNumber}</b>
                     </div>
                     <div>
-                      <Badge tone={statusTone(o.status)}>{ORDER_STATUS.PAYMENT_REVIEW}</Badge>
-                      <b className="amount">{fmtBaht(o.totalAmount)}</b>
+                      <span>สั่งซื้อเมื่อ</span>
+                      <b>{fmtDateTime(active.createdAtMs)}</b>
+                    </div>
+                    <div>
+                      <span>ผู้สั่งซื้อ</span>
+                      <b>{active.buyer.firstName} {active.buyer.lastName}</b>
+                    </div>
+                    <div>
+                      <span>อีเมลรับแจ้งผล</span>
+                      <b>{active.buyer.email}</b>
+                    </div>
+                    <div>
+                      <span>เบอร์โทรศัพท์</span>
+                      <b>{active.buyer.phone}</b>
+                    </div>
+                    <div>
+                      <span>จำนวนตั๋วเข้างาน</span>
+                      <b>{active.ticketHolders.length} รายการ</b>
                     </div>
                   </div>
-                  <div className="summary-bar">
-                    <span>รายการตั๋ว {o.ticketHolders.length} ใบ • หลักฐาน: {proof?.fileName ?? "-"}</span>
-                    <button
-                      className="btn btn-sm btn-primary"
-                      onClick={() => { onClearFocus?.(); setSelectedId(o.id); }}
-                      disabled={isActive}
-                    >
-                      {isActive ? "กำลังตรวจสอบ" : "เลือกตรวจรายการนี้"}
-                    </button>
+                </Card>
+
+                <div className="table-surface">
+                  <div style={{ padding: "1rem 1.25rem", borderBottom: "1px solid var(--border)" }}>
+                    <h3 style={{ margin: 0 }}>รายละเอียดตั๋วเข้างาน ({active.ticketHolders.length} รายการ)</h3>
+                  </div>
+                  <div className="scroll-tickets">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>ผู้ถือบัตร</th>
+                          <th>แพ็กเกจ</th>
+                          <th style={{ textAlign: "right" }}>ราคา (บาท)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {active.ticketHolders.map((h, idx) => {
+                          const info = ticketPkgForIndex(active, idx);
+                          return (
+                            <tr key={idx}>
+                              <td>{idx + 1}</td>
+                              <td>
+                                <b>{h.firstName} {h.lastName}</b>
+                                <div className="small">{h.email}</div>
+                              </td>
+                              <td>{info.name}</td>
+                              <td style={{ textAlign: "right" }}>
+                                <b>{info.price.toLocaleString("th-TH")}</b>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
+              </div>
+            )}
 
-      {active && (
-        <Card
-          title={`ตรวจสอบรายการ ${active.orderNumber}`}
-          subtitle={`สถานะ: ${ORDER_STATUS.PAYMENT_REVIEW} · ปุ่มอนุมัติ/ปฏิเสธมีเฉพาะในหน้านี้ (Q22a)`}
-        >
-          <div className="pay-grid">
-            <div>
-              <h3>รายละเอียดคำสั่งซื้อ</h3>
-              <div className="detail-grid">
-                <div><span>เลขที่คำสั่งซื้อ</span><b>{active.orderNumber}</b></div>
-                <div><span>ยอดที่ต้องชำระ</span><b>{fmtBaht(active.totalAmount)}</b></div>
-                <div><span>ผู้สั่งซื้อ / ผู้ติดต่อ</span><b>{active.buyer.firstName} {active.buyer.lastName}</b></div>
-                <div><span>Email</span><b>{active.buyer.email}</b></div>
-                <div><span>เบอร์โทร</span><b>{active.buyer.phone}</b></div>
-                <div><span>วันที่สั่งซื้อ</span><b>{fmtDateTime(active.createdAtMs)}</b></div>
+            {/* Column 3: Big Total + Slip Preview */}
+            {active && (
+              <div className="admin-pay-right">
+                <div className="kpi-total-card">
+                  <span>ยอดที่ต้องชำระ</span>
+                  <strong>{fmtBaht(active.totalAmount)}</strong>
+                </div>
+
+                <Card title="หลักฐานการชำระเงิน">
+                  {activeProof ? (
+                    <>
+                      <div className="slip-frame" style={{ minHeight: 280 }}>
+                        {activeProof.previewUrl ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img src={activeProof.previewUrl} alt={activeProof.fileName} />
+                        ) : (
+                          <div style={{ textAlign: "center", color: "var(--muted)" }}>
+                            <IconFileText size={44} />
+                            <div style={{ marginTop: "0.5rem", fontWeight: 700, color: "var(--text)" }}>
+                              {activeProof.fileName}
+                            </div>
+                            <div className="small">
+                              {activeProof.mimeType} · {(activeProof.sizeBytes / 1024).toFixed(0)} KB
+                            </div>
+                            <div className="small" style={{ marginTop: "0.35rem" }}>
+                              (อัปโหลดไฟล์รูปผ่านหน้า Client เพื่อดูพรีวิวภาพจริง)
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      <div className="small" style={{ marginTop: "0.65rem" }}>
+                        อัปโหลดเมื่อ: {fmtDateTime(activeProof.uploadedAtMs)}
+                      </div>
+                    </>
+                  ) : (
+                    <Empty>ไม่พบไฟล์หลักฐาน</Empty>
+                  )}
+                </Card>
               </div>
-              <ul>
-                {active.items.map((i) => <li key={i.packageId}>{i.packageName} × {i.quantity} ใบ = {fmtBaht(i.unitPrice * i.quantity)}</li>)}
-              </ul>
-              <h3>ตั๋วทั้งหมดในคำสั่งซื้อ ({active.ticketHolders.length} รายการ)</h3>
-              <div className="scroll-tickets">
-                <table>
-                  <thead><tr><th>#</th><th>ชื่อ-นามสกุล</th><th>Email</th><th>เบอร์โทร</th><th>ปีจบ</th></tr></thead>
-                  <tbody>
-                    {active.ticketHolders.map((h, idx) => (
-                      <tr key={idx}>
-                        <td>{idx + 1}</td>
-                        <td>{h.firstName} {h.lastName}</td>
-                        <td>{h.email}</td>
-                        <td>{h.phone}</td>
-                        <td>{h.graduationYear}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <div>
-              <h3>หลักฐานการชำระเงิน</h3>
-              {(() => {
-                const proof = state.proofs.find((p) => p.orderId === active.id);
-                if (!proof) return <Empty>ไม่พบไฟล์หลักฐาน</Empty>;
-                return (
-                  <div className="proof-box">
-                    <div><b>ไฟล์:</b> {proof.fileName} ({(proof.sizeBytes / 1024).toFixed(0)} KB)</div>
-                    <div><b>อัปโหลดเมื่อ:</b> {fmtDateTime(proof.uploadedAtMs)}</div>
-                    {proof.previewUrl && /* eslint-disable-next-line @next/next/no-img-element */
-                      <img src={proof.previewUrl} alt={proof.fileName} className="proof-img" />}
-                    {!proof.previewUrl && (
-                      <div className="notice">ตัวอย่างหลักฐาน (ไฟล์ {proof.mimeType}) — พรีวิวแสดงได้เมื่ออัปโหลดไฟล์จริงผ่านหน้า Client</div>
-                    )}
-                  </div>
-                );
-              })()}
-              <div className="divider" />
-              <h3>บันทึกผลการตรวจสอบ</h3>
-              <p className="muted">อนุมัติ → ออกเลขตั๋ว + ส่งอีเมลพร้อมเลขตั๋วทุกใบ / ปฏิเสธ → คืนโควต้าทันที + ส่งอีเมลแจ้งเหตุผล</p>
-              <div className="actions-row">
-                <button className="btn btn-primary" onClick={() => approve(active)}>✓ อนุมัติการชำระเงิน</button>
-                <button
-                  className="btn btn-danger"
-                  onClick={() => { setRejectTarget(active); setReason(""); setError(null); }}
-                >
-                  ✕ ปฏิเสธการชำระเงิน
-                </button>
-              </div>
-            </div>
+            )}
           </div>
-        </Card>
+
+          {active && (
+            <div className="sticky-action-bar">
+              <span className="muted">
+                กำลังตรวจสอบ: <b>{active.orderNumber}</b> · ผลที่ยืนยันแล้วไม่สามารถเปลี่ยนแปลงได้
+              </span>
+              <button
+                type="button"
+                className="btn btn-danger-outline"
+                onClick={() => {
+                  setRejectTarget(active);
+                  setReason("");
+                  setError(null);
+                }}
+              >
+                <IconX size={16} />
+                ปฏิเสธการชำระเงิน
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => approve(active)}>
+                <IconCheck size={16} />
+                อนุมัติการชำระเงิน
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {rejectTarget && (
         <Modal title={`ปฏิเสธการชำระเงิน — ${rejectTarget.orderNumber}`} onClose={() => setRejectTarget(null)}>
-          <p>เลือกเหตุผลการปฏิเสธ 1 ข้อ (ระบบจะส่งอีเมลแจ้งผู้สั่งซื้อทันที และคืนโควต้าทันที)</p>
+          <p className="muted">เลือกเหตุผลการปฏิเสธ 1 ข้อ (ระบบจะส่งอีเมลแจ้งผู้สั่งซื้อทันที และคืนโควต้าทันที)</p>
           <div className="radio-list">
             {REJECTION_REASONS.map((r) => (
               <label key={r} className={`radio-row ${reason === r ? "selected" : ""}`}>
-                <input type="radio" name="rejectReason" checked={reason === r} onChange={() => setReason(r)} />
+                <input
+                  type="radio"
+                  name="rejectReason"
+                  checked={reason === r}
+                  onChange={() => setReason(r)}
+                />
                 {r}
               </label>
             ))}
           </div>
-          {error && <p className="alert err">{error}</p>}
+          {error && <p className="alert err" role="alert">{error}</p>}
           <div className="actions-row">
-            <button className="btn btn-ghost" onClick={() => setRejectTarget(null)}>ยกเลิก</button>
-            <button className="btn btn-danger" onClick={confirmReject}>ยืนยันปฏิเสธ</button>
+            <button type="button" className="btn btn-ghost" onClick={() => setRejectTarget(null)}>
+              ยกเลิก
+            </button>
+            <button type="button" className="btn btn-danger" onClick={confirmReject}>
+              ยืนยันปฏิเสธ
+            </button>
           </div>
         </Modal>
       )}
@@ -239,7 +365,7 @@ export function AdminProofReview({
 }
 
 /* =========================================================
-   6.2 จับคู่ทางธุรกิจ (Q16, Q17, Q18a,b)
+   6.2 จับคู่ทางธุรกิจ (Figma 449:2960)
    ========================================================= */
 interface Suggestion {
   profile: BusinessProfileRecord;
@@ -275,18 +401,17 @@ function suggestCandidates(requester: BusinessProfileRecord, all: BusinessProfil
     }
     return { profile: c, andMatch: interestMatch && needMatch, reasons, highlight };
   });
-  // AND ก่อน ถ้าไม่มีค่อย OR (Q16)
   const andList = scored.filter((s) => s.andMatch);
   return andList.length > 0 ? andList : scored.filter((s) => s.reasons.length > 0);
 }
 
 export function AdminMatching({ onGoHistory }: { onGoHistory: () => void }) {
   const { state, actions } = useApp();
+  const [selectedRequesterId, setSelectedRequesterId] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  /** แสดงทุกบัญชีที่รอ (Q17) เรียงรอนานที่สุด → ใหม่ที่สุด */
   const queue = useMemo(
     () =>
       state.businessProfiles
@@ -294,17 +419,18 @@ export function AdminMatching({ onGoHistory }: { onGoHistory: () => void }) {
         .sort((a, b) => a.submittedAtMs - b.submittedAtMs),
     [state.businessProfiles],
   );
-  const active = queue[0];
+
+  const active =
+    (selectedRequesterId ? queue.find((p) => p.id === selectedRequesterId) : undefined) ?? queue[0];
   const suggestions = useMemo(
     () => (active ? suggestCandidates(active, state.businessProfiles) : []),
     [active, state.businessProfiles],
   );
-  const matchedCount = state.businessProfiles.filter((p) => p.matchStatus === MATCH_STATUS.MATCHED).length;
 
   function togglePick(id: string) {
     setPicked((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
-      if (prev.length >= 3) return prev; // สูงสุด 3 บัญชี (Q18a)
+      if (prev.length >= 3) return prev;
       return [...prev, id];
     });
     setError(null);
@@ -317,8 +443,11 @@ export function AdminMatching({ onGoHistory }: { onGoHistory: () => void }) {
       return;
     }
     actions.confirmMatch(active.id, picked);
-    setMsg(`ยืนยันการจับคู่ตั๋ว ${active.ticketNumber} กับ ${picked.length} บัญชีเรียบร้อยแล้ว ส่งอีเมลแจ้งทั้ง 2 ฝ่ายแล้ว และผลเปลี่ยนแปลงไม่ได้`);
+    setMsg(
+      `ยืนยันการจับคู่ตั๋ว ${active.ticketNumber} กับ ${picked.length} บัญชีเรียบร้อยแล้ว ส่งอีเมลแจ้งทั้ง 2 ฝ่ายแล้ว`,
+    );
     setPicked([]);
+    setSelectedRequesterId(null);
     setError(null);
   }
 
@@ -326,94 +455,297 @@ export function AdminMatching({ onGoHistory }: { onGoHistory: () => void }) {
 
   return (
     <>
-      {msg && <div className="notice ok"><b>ดำเนินการสำเร็จ:</b> {msg}</div>}
-      <Card
-        title="คิวจับคู่ทางธุรกิจ"
-        subtitle={`รอจับคู่ ${queue.length} บัญชี (แสดงทุกบัญชี / เรียงรอนานที่สุดก่อน) · จับคู่สำเร็จแล้ว ${matchedCount} บัญชี · แนะนำด้วย AND ก่อน ไม่มีค่อย OR`}
-        right={<button className="btn btn-ghost" onClick={onGoHistory}>ดูประวัติการจับคู่ →</button>}
-      >
-        {queue.length === 0 ? (
-          <Empty>ไม่มีบัญชีรอจับคู่ทางธุรกิจ</Empty>
-        ) : (
-          <div className="scroll-list">
-            {queue.slice(0, 5).map((p) => (
-              <div className="queue-item" key={p.id}>
-                <div className="card-head">
-                  <div>
-                    <b>{p.ticketNumber}</b> — {p.holderSnapshot.firstName} {p.holderSnapshot.lastName}
-                    <div className="muted">{dash(p.businessName)} • {dash(p.businessCategory)} • {dash(p.businessNeed)}</div>
-                  </div>
-                  <Badge tone="info">{MATCH_STATUS.PENDING}</Badge>
-                </div>
-              </div>
-            ))}
-            {queue.length > 5 && <p className="muted">เลื่อนเพื่อดูทั้งหมด {queue.length} บัญชี</p>}
-          </div>
-        )}
-      </Card>
+      <div className="page-head">
+        <div>
+          <h1>จับคู่ทางธุรกิจ</h1>
+          <p>แสดงข้อมูลประเภทธุรกิจ รายละเอียดการจับคู่ และบันทึกประวัติการจับคู่ทางธุรกิจของผู้ใช้งานในระบบ</p>
+        </div>
+      </div>
 
-      {active && (
+      <div className="seg-tabs" role="tablist">
+        <button type="button" className="active" role="tab" aria-selected="true">
+          รอยืนยันการจับคู่ ({queue.length})
+        </button>
+        <button type="button" role="tab" aria-selected="false" onClick={onGoHistory}>
+          ประวัติการจับคู่
+        </button>
+      </div>
+
+      {msg && (
+        <div className="notice ok" role="status">
+          <b>ดำเนินการสำเร็จ:</b> {msg}
+        </div>
+      )}
+
+      {queue.length === 0 ? (
+        <Empty>ไม่มีบัญชีรอจับคู่ทางธุรกิจในขณะนี้</Empty>
+      ) : (
         <>
-          <Card title={`ผู้ขอจับคู่: ${active.ticketNumber}`} subtitle={`ส่งข้อมูลเมื่อ ${fmtDateTime(active.submittedAtMs)} • รอนานที่สุดในคิว`}>
-            <div className="detail-grid">
-              <div><span>ชื่อ-นามสกุล</span><b>{active.holderSnapshot.firstName} {active.holderSnapshot.lastName}</b></div>
-              <div><span>Email / เบอร์โทร</span><b>{active.holderSnapshot.email} / {active.holderSnapshot.phone}</b></div>
-              <div><span>ชื่อธุรกิจ / แบนด์</span><b>{dash(active.businessName)}</b></div>
-              <div><span>ตำแหน่งและบทบาท</span><b>{dash(active.positionGroup)}</b></div>
-              <div><span>ประเภทธุรกิจ</span><b>{dash(active.businessCategory)}</b></div>
-              <div><span>ขนาดบริษัท</span><b>{dash(active.companySize)}</b></div>
-              <div><span>ธุรกิจที่สนใจ (≤3)</span><b>{active.interestedCategories.length ? active.interestedCategories.join(", ") : "ไม่ได้ระบุ"}</b></div>
-              <div><span>ความต้องการทางธุรกิจ</span><b>{dash(active.businessNeed)}</b></div>
-            </div>
-          </Card>
-
-          <Card
-            title="ข้อมูลคู่ที่ระบบแนะนำ"
-            subtitle={`จำนวนบัญชีที่ระบบแนะนำ ${suggestions.length} บัญชี • ข้อมูลที่ตรงกันจะแสดงสีเข้ม • เลือกได้ 1–3 บัญชี`}
-          >
-            {suggestions.length === 0 ? (
-              <Empty>ไม่มีบัญชีที่ตรงตามเกณฑ์ในขณะนี้</Empty>
-            ) : (
-              <div className="suggest-grid">
-                {suggestions.map(({ profile: c, andMatch, reasons, highlight }) => {
-                  const checked = picked.includes(c.id);
+          <div className="admin-match-layout">
+            {/* Left Queue */}
+            <aside className="queue-col">
+              <div className="queue-col-label">คิวรอตรวจสอบ ({queue.length})</div>
+              <div className="queue-list-scroll">
+                {queue.map((p) => {
+                  const isActive = active?.id === p.id;
+                  const sCount = suggestCandidates(p, state.businessProfiles).length;
                   return (
-                    <div className={`suggest-card ${checked ? "selected" : ""}`} key={c.id}>
-                      <div className="card-head">
-                        <label className="check-inline">
-                          <input type="checkbox" checked={checked} onChange={() => togglePick(c.id)} />
-                          <b>{c.ticketNumber}</b> — {c.holderSnapshot.firstName} {c.holderSnapshot.lastName}
-                        </label>
-                        <Badge tone={andMatch ? "ok" : "info"}>{andMatch ? "ตรงทั้ง 2 เงื่อนไข (AND)" : "ตรงอย่างใดอย่างหนึ่ง (OR)"}</Badge>
+                    <button
+                      type="button"
+                      key={p.id}
+                      className={`queue-card ${isActive ? "active" : ""}`}
+                      onClick={() => {
+                        setSelectedRequesterId(p.id);
+                        setPicked([]);
+                        setError(null);
+                      }}
+                    >
+                      <div className="queue-card-top">
+                        <b>{p.ticketNumber}</b>
+                        <Badge tone={sCount > 0 ? "info" : "neutral"}>แนะนำ {sCount} บัญชี</Badge>
                       </div>
-                      <div className="muted">{reasons.join(" • ")}</div>
-                      <div className="suggest-detail">
-                        <div className={highlight.has("businessCategory") ? "hl" : ""}>
-                          <span>ประเภทธุรกิจ:</span> <b>{dash(c.businessCategory)}</b>
-                        </div>
-                        <div><span>ชื่อธุรกิจ:</span> <b>{dash(c.businessName)}</b></div>
-                        <div><span>ตำแหน่ง:</span> <b>{dash(c.positionGroup)}</b></div>
-                        <div className={highlight.has("interestedCategories") ? "hl" : ""}>
-                          <span>สนใจ:</span> <b>{c.interestedCategories.join(", ") || "ไม่ได้ระบุ"}</b>
-                        </div>
-                        <div className={highlight.has("businessNeed") ? "hl" : ""}>
-                          <span>ความต้องการ:</span> <b>{dash(c.businessNeed)}</b>
-                        </div>
-                        <div className="muted">ผู้ถือตั๋ว: {c.holderSnapshot.email} • {c.holderSnapshot.phone}</div>
+                      <div className="queue-card-name">
+                        {p.holderSnapshot.firstName} {p.holderSnapshot.lastName}
                       </div>
-                    </div>
+                      <div className="queue-card-meta">
+                        {dash(p.businessCategory)} · {fmtDateTime(p.submittedAtMs)}
+                      </div>
+                    </button>
                   );
                 })}
               </div>
+            </aside>
+
+            {/* Right Detail + Recommendations */}
+            {active && (
+              <div>
+                <div className="kpi-strip">
+                  <div className="kpi-cell">
+                    <div className="kpi-label">เลขที่ตั๋วเข้างาน</div>
+                    <div className="kpi-value">{active.ticketNumber}</div>
+                  </div>
+                  <div className="kpi-cell">
+                    <div className="kpi-label">ผู้ถือตั๋ว</div>
+                    <div className="kpi-value">
+                      {active.holderSnapshot.firstName} {active.holderSnapshot.lastName}
+                    </div>
+                  </div>
+                  <div className="kpi-cell">
+                    <div className="kpi-label">ยืนยันข้อมูลเมื่อ</div>
+                    <div className="kpi-value" style={{ fontSize: "0.95rem" }}>
+                      {fmtDateTime(active.submittedAtMs)}
+                    </div>
+                  </div>
+                  <div className="kpi-cell">
+                    <div className="kpi-label">คู่ที่ระบบแนะนำ</div>
+                    <div className="kpi-value lg">{suggestions.length} บัญชี</div>
+                  </div>
+                </div>
+
+                <div className="two-col-cards">
+                  <Card title="ข้อมูลผู้ติดต่อ">
+                    <div className="kv-list">
+                      <div className="kv-row">
+                        <span>ชื่อ - นามสกุล</span>
+                        <b>{active.holderSnapshot.firstName} {active.holderSnapshot.lastName}</b>
+                      </div>
+                      <div className="kv-row">
+                        <span>Email</span>
+                        <b>{active.holderSnapshot.email}</b>
+                      </div>
+                      <div className="kv-row">
+                        <span>เบอร์โทรศัพท์</span>
+                        <b>{active.holderSnapshot.phone}</b>
+                      </div>
+                      <div className="kv-row">
+                        <span>ตำแหน่ง / บทบาท</span>
+                        <b>{dash(active.positionGroup)}</b>
+                      </div>
+                      {active.lineId && (
+                        <div className="kv-row">
+                          <span>Line ID</span>
+                          <b>{active.lineId}</b>
+                        </div>
+                      )}
+                      {active.otherContact && (
+                        <div className="kv-row">
+                          <span>ช่องทางติดต่ออื่น</span>
+                          <b>{active.otherContact}</b>
+                        </div>
+                      )}
+                    </div>
+                  </Card>
+
+                  <Card title="ข้อมูลธุรกิจ">
+                    <div className="kv-list">
+                      <div className="kv-row">
+                        <span>ชื่อธุรกิจ / แบรนด์</span>
+                        <b>{dash(active.businessName)}</b>
+                      </div>
+                      <div className="kv-row">
+                        <span>ประเภทธุรกิจ</span>
+                        <b>{dash(active.businessCategory)}</b>
+                      </div>
+                      <div className="kv-row">
+                        <span>ขนาดบริษัท</span>
+                        <b>{dash(active.companySize)}</b>
+                      </div>
+                      {active.website && (
+                        <div className="kv-row">
+                          <span>เว็บไซต์ / เพจธุรกิจ</span>
+                          <b>{active.website}</b>
+                        </div>
+                      )}
+                      {active.bio && (
+                        <div className="kv-row" style={{ flexDirection: "column", alignItems: "flex-start", gap: "0.2rem" }}>
+                          <span>แนะนำธุรกิจโดยย่อ</span>
+                          <b style={{ textAlign: "left", fontWeight: 500 }}>{active.bio}</b>
+                        </div>
+                      )}
+                    </div>
+                  </Card>
+                </div>
+
+                <Card>
+                  <div className="interest-strip">
+                    <div>
+                      <h3 style={{ marginBottom: "0.4rem" }}>ธุรกิจที่สนใจ</h3>
+                      {active.interestedCategories.length > 0 ? (
+                        active.interestedCategories.map((c) => (
+                          <span key={c} className="match-chip primary">{c}</span>
+                        ))
+                      ) : (
+                        <span className="small">ไม่ได้ระบุ</span>
+                      )}
+                    </div>
+                    <div>
+                      <h3 style={{ marginBottom: "0.4rem" }}>ความต้องการทางธุรกิจ</h3>
+                      <span className="match-chip primary">{dash(active.businessNeed)}</span>
+                    </div>
+                  </div>
+                </Card>
+
+                <div className="table-surface">
+                  <div
+                    style={{
+                      padding: "1rem 1.25rem",
+                      borderBottom: "1px solid var(--border)",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "0.5rem",
+                    }}
+                  >
+                    <div>
+                      <h3 style={{ margin: 0 }}>คู่ที่ระบบแนะนำ</h3>
+                      <span className="small">แนะนำด้วย AND ก่อน ถ้าไม่มีค่อย OR · เลือกได้ 1–3 บัญชี</span>
+                    </div>
+                    <Badge tone="navy">เลือกแล้ว {picked.length}/3</Badge>
+                  </div>
+                  {suggestions.length === 0 ? (
+                    <div style={{ padding: "1.25rem" }}>
+                      <Empty>ไม่มีบัญชีที่ตรงตามเกณฑ์ในขณะนี้</Empty>
+                    </div>
+                  ) : (
+                    <div className="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th style={{ width: 52 }}>เลือก</th>
+                            <th>ผู้ถือตั๋ว</th>
+                            <th>ประเภทธุรกิจ</th>
+                            <th>ขนาดบริษัท</th>
+                            <th>ธุรกิจที่สนใจ</th>
+                            <th>ความต้องการทางธุรกิจ</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {suggestions.map(({ profile: c, andMatch, highlight }) => {
+                            const checked = picked.includes(c.id);
+                            return (
+                              <tr
+                                key={c.id}
+                                style={{ background: checked ? "var(--navy-soft)" : undefined, cursor: "pointer" }}
+                                onClick={() => togglePick(c.id)}
+                              >
+                                <td onClick={(e) => e.stopPropagation()}>
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => togglePick(c.id)}
+                                    aria-label={`เลือก ${c.ticketNumber}`}
+                                  />
+                                </td>
+                                <td>
+                                  <b>{c.holderSnapshot.firstName} {c.holderSnapshot.lastName}</b>
+                                  <div className="small">{c.ticketNumber} · {dash(c.businessName)}</div>
+                                  <div style={{ marginTop: "0.15rem" }}>
+                                    <Badge tone={andMatch ? "ok" : "info"}>
+                                      {andMatch ? "ตรงทั้ง 2 เงื่อนไข (AND)" : "ตรงอย่างใดอย่างหนึ่ง (OR)"}
+                                    </Badge>
+                                  </div>
+                                </td>
+                                <td>
+                                  <span
+                                    className={`match-chip ${highlight.has("businessCategory") ? "hit" : ""}`}
+                                  >
+                                    {dash(c.businessCategory)}
+                                  </span>
+                                </td>
+                                <td>{dash(c.companySize)}</td>
+                                <td>
+                                  {c.interestedCategories.length > 0 ? (
+                                    c.interestedCategories.map((cat) => {
+                                      const hit =
+                                        cat === active.businessCategory ||
+                                        active.interestedCategories.includes(cat);
+                                      return (
+                                        <span key={cat} className={`match-chip ${hit ? "hit" : ""}`}>
+                                          {cat}
+                                        </span>
+                                      );
+                                    })
+                                  ) : (
+                                    <span className="small">ไม่ได้ระบุ</span>
+                                  )}
+                                </td>
+                                <td>
+                                  <span
+                                    className={`match-chip ${highlight.has("businessNeed") ? "hit" : ""}`}
+                                  >
+                                    {dash(c.businessNeed)}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {error && <p className="alert err" role="alert">{error}</p>}
+              </div>
             )}
-            {error && <p className="alert err">{error}</p>}
-            <div className="actions-row">
-              <span className="muted">เลือกแล้ว {picked.length}/3 บัญชี</span>
-              <button className="btn btn-primary" onClick={confirm} disabled={picked.length === 0}>
-                ยืนยันการจับคู่ (ส่งอีเมลทั้ง 2 ฝ่าย)
+          </div>
+
+          {active && (
+            <div className="sticky-action-bar">
+              <span className="muted">
+                ผู้ขอจับคู่: <b>{active.ticketNumber}</b> · เลือกแล้ว <b>{picked.length}/3</b> บัญชี
+              </span>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={confirm}
+                disabled={picked.length === 0}
+              >
+                ยืนยันการจับคู่และไปบัญชีถัดไป
               </button>
             </div>
-          </Card>
+          )}
         </>
       )}
     </>
@@ -421,9 +753,9 @@ export function AdminMatching({ onGoHistory }: { onGoHistory: () => void }) {
 }
 
 /* =========================================================
-   6.3 ประวัติการจับคู่ทางธุรกิจ (Collapse + ค้นหา + กรอง)
+   6.3 ประวัติการจับคู่ทางธุรกิจ
    ========================================================= */
-export function AdminMatchHistory() {
+export function AdminMatchHistory({ onGoQueue }: { onGoQueue?: () => void }) {
   const { state } = useApp();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
@@ -448,10 +780,25 @@ export function AdminMatchHistory() {
   });
 
   return (
-    <Card
-      title="ประวัติการจับคู่ทางธุรกิจ"
-      subtitle={`แสดงเฉพาะบัญชีที่ยืนยันการจับคู่แล้ว ทั้งหมด ${matched.length} บัญชี (แบบย่อ/ขยาย)`}
-    >
+    <>
+      <div className="page-head">
+        <div>
+          <h1>จับคู่ทางธุรกิจ</h1>
+          <p>แสดงเฉพาะบัญชีที่ยืนยันการจับคู่แล้ว ทั้งหมด {matched.length} บัญชี (คลิกแต่ละแถวเพื่อดูรายละเอียด)</p>
+        </div>
+      </div>
+
+      {onGoQueue && (
+        <div className="seg-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="false" onClick={onGoQueue}>
+            รอยืนยันการจับคู่
+          </button>
+          <button type="button" className="active" role="tab" aria-selected="true">
+            ประวัติการจับคู่ ({matched.length})
+          </button>
+        </div>
+      )}
+
       <div className="filter-bar">
         <input
           placeholder="ค้นหาด้วยเลขที่ตั๋ว หรือชื่อผู้ถือตั๋ว"
@@ -460,10 +807,14 @@ export function AdminMatchHistory() {
         />
         <select value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="">ทุกประเภทธุรกิจ</option>
-          {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+          {categories.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
         </select>
         {(query || category) && (
-          <button className="btn btn-ghost" onClick={() => { setQuery(""); setCategory(""); }}>ล้างตัวกรอง</button>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => { setQuery(""); setCategory(""); }}>
+            ล้างตัวกรอง
+          </button>
         )}
       </div>
 
@@ -473,16 +824,24 @@ export function AdminMatchHistory() {
         <div className="collapse-list">
           {filtered.map((p) => {
             const open = Boolean(expanded[p.id]);
-            // ถ้า p จับคู่ >1 บัญชี → p คือผู้ขอจับคู่; มิฉะนั้นหาผู้ขอจับคู่ที่เลือก p
             const isRequester = (p.matchedWithTicketNumbers ?? []).length > 1;
             const requester = isRequester
               ? p
               : state.businessProfiles.find((x) => (x.matchedWithTicketNumbers ?? []).includes(p.ticketNumber));
             return (
               <div className="collapse-item" key={p.id}>
-                <button className="collapse-head" onClick={() => setExpanded((e) => ({ ...e, [p.id]: !open }))}>
-                  <span>{open ? "▾" : "▸"} <b>{p.ticketNumber}</b> — {p.holderSnapshot.firstName} {p.holderSnapshot.lastName}</span>
-                  <span className="muted">{p.businessCategory || "ไม่ได้ระบุ"} • ยืนยันเมื่อ {fmtDateTime(p.matchedAtMs)} • จับคู่ {(p.matchedWithTicketNumbers ?? []).length} บัญชี</span>
+                <button
+                  type="button"
+                  className="collapse-head"
+                  onClick={() => setExpanded((e) => ({ ...e, [p.id]: !open }))}
+                >
+                  <span>
+                    {open ? "▾" : "▸"} <b>{p.ticketNumber}</b> — {p.holderSnapshot.firstName} {p.holderSnapshot.lastName}
+                  </span>
+                  <span className="small">
+                    {p.businessCategory || "ไม่ได้ระบุ"} · ยืนยันเมื่อ {fmtDateTime(p.matchedAtMs)} · จับคู่{" "}
+                    {(p.matchedWithTicketNumbers ?? []).length} บัญชี
+                  </span>
                 </button>
                 {open && (
                   <div className="collapse-body">
@@ -492,14 +851,27 @@ export function AdminMatchHistory() {
                       <div><span>ประเภทธุรกิจ</span><b>{p.businessCategory || "ไม่ได้ระบุ"}</b></div>
                       <div><span>เวลาที่ยืนยันการจับคู่</span><b>{fmtDateTime(p.matchedAtMs)}</b></div>
                       <div><span>จำนวนบัญชีที่จับคู่</span><b>{(p.matchedWithTicketNumbers ?? []).length} บัญชี</b></div>
-                      <div><span>บัญชีผู้ขอจับคู่</span><b>{requester ? `${requester.ticketNumber} (${requester.holderSnapshot.firstName} ${requester.holderSnapshot.lastName})` : p.ticketNumber}</b></div>
-                      <div><span>คู่ที่ถูกเลือก</span><b>{isRequester ? (p.matchedWithTicketNumbers ?? []).join(", ") : requester?.ticketNumber ?? p.ticketNumber}</b></div>
+                      <div>
+                        <span>บัญชีผู้ขอจับคู่</span>
+                        <b>
+                          {requester
+                            ? `${requester.ticketNumber} (${requester.holderSnapshot.firstName} ${requester.holderSnapshot.lastName})`
+                            : p.ticketNumber}
+                        </b>
+                      </div>
                     </div>
                     <h4>บัญชีที่ถูกเลือกจับคู่</h4>
                     <ul>
                       {(p.matchedWithTicketNumbers ?? []).map((num) => {
                         const mate = state.businessProfiles.find((x) => x.ticketNumber === num);
-                        return <li key={num}>{num} — {mate ? `${mate.holderSnapshot.firstName} ${mate.holderSnapshot.lastName} / ${mate.businessName || "ไม่ได้ระบุ"} / ${mate.businessCategory || "ไม่ได้ระบุ"} / ${mate.businessNeed || "ไม่ได้ระบุ"}` : "ไม่พบข้อมูล"}</li>;
+                        return (
+                          <li key={num}>
+                            <b>{num}</b> —{" "}
+                            {mate
+                              ? `${mate.holderSnapshot.firstName} ${mate.holderSnapshot.lastName} / ${mate.businessName || "ไม่ได้ระบุ"} / ${mate.businessCategory || "ไม่ได้ระบุ"} / ${mate.businessNeed || "ไม่ได้ระบุ"}`
+                              : "ไม่พบข้อมูล"}
+                          </li>
+                        );
                       })}
                     </ul>
                     <Badge tone="ok">{MATCH_STATUS.MATCHED} (เปลี่ยนผลไม่ได้)</Badge>
@@ -510,12 +882,12 @@ export function AdminMatchHistory() {
           })}
         </div>
       )}
-    </Card>
+    </>
   );
 }
 
 /* =========================================================
-   6.4 จัดการแพ็กเกจตั๋วเข้างาน (Q24, Q25, Q27, Q29)
+   6.4 จัดการแพ็กเกจตั๋วเข้างาน (Figma 576:2643)
    ========================================================= */
 const EMPTY_PKG: NewPackageInput = {
   name: "",
@@ -576,27 +948,43 @@ export function AdminPackages() {
 
   return (
     <>
-      <Card
-        title="จัดการแพ็กเกจตั๋วเข้างาน"
-        subtitle="คงเหลือ = ทั้งหมด − ขายได้ · ตัดโควต้าตอน client กดยืนยันการชำระเงิน / คืนตอนปฏิเสธหรือยกเลิก · ปิดการใช้งาน → ไม่แสดงหน้า Client"
-        right={<button className="btn btn-primary" onClick={openAdd}>+ เพิ่มแพ็กเกจ</button>}
-      >
+      <div className="page-head">
+        <div>
+          <h1>จัดการแพ็กเกจตั๋วเข้างาน</h1>
+          <p>จัดการประเภทตั๋วและแพ็กเกจตั๋วเข้างานทั้งหมดได้ในที่เดียว เพื่อให้ข้อมูลที่แสดงแก่ผู้เข้าร่วมงานถูกต้อง</p>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={openAdd}>
+          <IconPlus size={16} />
+          เพิ่มแพ็กเกจ
+        </button>
+      </div>
+
+      <div className="table-surface">
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>ชื่อแพ็กเกจ</th><th>ราคา/ใบ</th><th>ทั้งหมด</th><th>ขายได้</th><th>คงเหลือ</th>
-                <th>สถานะการขาย</th><th>การใช้งาน</th><th>จัดการ</th>
+                <th>ชื่อแพ็กเกจ</th>
+                <th style={{ textAlign: "right" }}>ราคาขาย / ใบ</th>
+                <th style={{ textAlign: "right" }}>จำนวนตั๋วทั้งหมด</th>
+                <th style={{ textAlign: "right" }}>จำนวนที่ขายได้</th>
+                <th style={{ textAlign: "right" }}>คงเหลือ</th>
+                <th>สถานะการขาย</th>
+                <th>การใช้งาน</th>
+                <th>จัดการ</th>
               </tr>
             </thead>
             <tbody>
               {state.packages.map((p) => (
                 <tr key={p.id}>
-                  <td><b>{p.name}</b> {p.isRecommended && <Badge tone="ok">แนะนำ</Badge>}</td>
-                  <td>{fmtBaht(p.pricePerTicket)}</td>
-                  <td>{p.totalTickets}</td>
-                  <td>{p.soldCount}</td>
-                  <td><b>{p.totalTickets - p.soldCount}</b></td>
+                  <td>
+                    <b>{p.name}</b>{" "}
+                    {p.isRecommended && <Badge tone="brand">แนะนำ</Badge>}
+                  </td>
+                  <td style={{ textAlign: "right" }}>{p.pricePerTicket.toLocaleString("th-TH")}</td>
+                  <td style={{ textAlign: "right" }}>{p.totalTickets}</td>
+                  <td style={{ textAlign: "right" }}>{p.soldCount}</td>
+                  <td style={{ textAlign: "right" }}><b>{p.totalTickets - p.soldCount}</b></td>
                   <td>
                     <Toggle
                       checked={p.saleStatus === "เปิดขาย"}
@@ -615,9 +1003,23 @@ export function AdminPackages() {
                   </td>
                   <td>
                     <div className="row-actions">
-                      <button className="btn btn-sm btn-ghost" onClick={() => setModal({ mode: "view", pkg: p })}>ดู</button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="ดูรายละเอียด"
+                        aria-label={`ดูรายละเอียด ${p.name}`}
+                        onClick={() => setModal({ mode: "view", pkg: p })}
+                      >
+                        <IconEye size={18} />
+                      </button>
                       {!p.isActive && (
-                        <button className="btn btn-sm btn-primary" onClick={() => openEdit(p)}>แก้ไข</button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          onClick={() => openEdit(p)}
+                        >
+                          แก้ไข
+                        </button>
                       )}
                     </div>
                   </td>
@@ -626,15 +1028,20 @@ export function AdminPackages() {
             </tbody>
           </table>
         </div>
-        <p className="muted">ใช้สวิตช์ (Toggle) เพื่อเปิด/ปิดสถานะการขายและการใช้งานทันที · แพ็กเกจที่เปิดใช้งานอยู่ «ดูอย่างเดียว แก้ไม่ได้» · ต้องปิดใช้งานก่อนจึงแก้ไขได้ · ตั้ง «แพ็กเกจแนะนำ» ได้ 1 แพ็กเกจตอนเพิ่ม/แก้ไข</p>
-      </Card>
+      </div>
+
+      <p className="small" style={{ marginTop: "0.75rem" }}>
+        ใช้สวิตช์ (Toggle) เพื่อเปิด/ปิดสถานะการขายและการใช้งานทันที · แพ็กเกจที่เปิดใช้งานอยู่ดูได้อย่างเดียว ต้องปิดใช้งานก่อนจึงแก้ไขได้ · ตั้งแพ็กเกจแนะนำได้ 1 แพ็กเกจ
+      </p>
 
       {modal && (
         <Modal
           title={
-            modal.mode === "add" ? "เพิ่มแพ็กเกจตั๋วเข้างาน" :
-            modal.mode === "view" ? `รายละเอียดแพ็กเกจ ${modal.pkg.name}` :
-            `แก้ไขแพ็กเกจ ${modal.pkg.name} (ปิดใช้งานอยู่)`
+            modal.mode === "add"
+              ? "เพิ่มแพ็กเกจตั๋วเข้างาน"
+              : modal.mode === "view"
+                ? `รายละเอียดแพ็กเกจ ${modal.pkg.name}`
+                : `แก้ไขแพ็กเกจ ${modal.pkg.name}`
           }
           onClose={() => setModal(null)}
         >
@@ -650,33 +1057,57 @@ export function AdminPackages() {
                 <div><span>แพ็กเกจแนะนำ</span><b>{modal.pkg.isRecommended ? "ใช่" : "ไม่ใช่"}</b></div>
                 <div><span>การใช้งาน</span><b>{modal.pkg.isActive ? "เปิดใช้งาน (แสดงหน้า Client)" : "ปิดใช้งาน"}</b></div>
               </div>
+              <div className="divider" />
               <h3>สิทธิ์ที่จะได้รับ ({modal.pkg.benefits.length} รายการ)</h3>
-              <ul className="benefits">
+              <ul>
                 {modal.pkg.benefits.map((b, i) => (
                   <li key={i} style={{ fontWeight: b.bold ? 700 : 400 }}>{b.bold ? "★ " : "• "}{b.text}</li>
                 ))}
               </ul>
               <div className="actions-row">
-                <button className="btn btn-ghost" onClick={() => setClipboardBenefits(modal.pkg.benefits.map((b) => ({ ...b })))}>
-                  📋 คัดลอกสิทธิ์ทั้งหมดไปใช้ในแพ็กเกจใหม่
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setClipboardBenefits(modal.pkg.benefits.map((b) => ({ ...b })))}
+                >
+                  คัดลอกสิทธิ์ทั้งหมดไปใช้ในแพ็กเกจใหม่
                 </button>
-                <button className="btn btn-primary" onClick={() => setModal(null)}>ปิด</button>
+                <button type="button" className="btn btn-primary" onClick={() => setModal(null)}>
+                  ปิด
+                </button>
               </div>
             </>
           ) : (
             <>
               <div className="form-grid">
                 <Field label="ชื่อแพ็กเกจ" required>
-                  <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="เช่น STANDARD" />
+                  <input
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    placeholder="เช่น STANDARD"
+                  />
                 </Field>
                 <Field label="ราคาขายต่อใบ (บาท)" required>
-                  <input type="number" min={0} value={form.pricePerTicket} onChange={(e) => setForm({ ...form, pricePerTicket: Number(e.target.value) })} />
+                  <input
+                    type="number"
+                    min={0}
+                    value={form.pricePerTicket}
+                    onChange={(e) => setForm({ ...form, pricePerTicket: Number(e.target.value) })}
+                  />
                 </Field>
                 <Field label="จำนวนตั๋วทั้งหมด" required>
-                  <input type="number" min={0} value={form.totalTickets} onChange={(e) => setForm({ ...form, totalTickets: Number(e.target.value) })} />
+                  <input
+                    type="number"
+                    min={0}
+                    value={form.totalTickets}
+                    onChange={(e) => setForm({ ...form, totalTickets: Number(e.target.value) })}
+                  />
                 </Field>
                 <Field label="สถานะการขาย">
-                  <select value={form.saleStatus} onChange={(e) => setForm({ ...form, saleStatus: e.target.value as "เปิดขาย" | "ปิดการขาย" })}>
+                  <select
+                    value={form.saleStatus}
+                    onChange={(e) => setForm({ ...form, saleStatus: e.target.value as "เปิดขาย" | "ปิดการขาย" })}
+                  >
                     <option value="เปิดขาย">เปิดขาย</option>
                     <option value="ปิดการขาย">ปิดการขาย</option>
                   </select>
@@ -684,8 +1115,14 @@ export function AdminPackages() {
               </div>
               <div className="divider" />
               <div className="card-head">
-                <strong>สิทธิ์ที่จะได้รับ (อย่างน้อย 2 รายการ — พิมพ์อิสระ)</strong>
-                <button className="btn btn-sm btn-ghost" onClick={() => setForm((f) => ({ ...f, benefits: [...f.benefits, { text: "", bold: false }] }))}>+ เพิ่มรายการ</button>
+                <strong>สิทธิ์ที่จะได้รับ (อย่างน้อย 2 รายการ)</strong>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-ghost"
+                  onClick={() => setForm((f) => ({ ...f, benefits: [...f.benefits, { text: "", bold: false }] }))}
+                >
+                  + เพิ่มรายการ
+                </button>
               </div>
               {form.benefits.map((b, idx) => (
                 <div className="benefit-edit" key={idx}>
@@ -695,28 +1132,49 @@ export function AdminPackages() {
                     placeholder={`สิทธิ์รายการที่ ${idx + 1}`}
                   />
                   <label className="check-inline">
-                    <input type="checkbox" checked={b.bold} onChange={(e) => updateBenefit(idx, { bold: e.target.checked })} />
-                    ตัวหนา (ไฮไลต์หน้า Client)
+                    <input
+                      type="checkbox"
+                      checked={b.bold}
+                      onChange={(e) => updateBenefit(idx, { bold: e.target.checked })}
+                    />
+                    ตัวหนา
                   </label>
                   {form.benefits.length > 2 && (
-                    <button className="btn btn-sm btn-ghost" onClick={() => setForm((f) => ({ ...f, benefits: f.benefits.filter((_, i) => i !== idx) }))}>✕</button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => setForm((f) => ({ ...f, benefits: f.benefits.filter((_, i) => i !== idx) }))}
+                      aria-label="ลบสิทธิ์"
+                    >
+                      <IconX size={16} />
+                    </button>
                   )}
                 </div>
               ))}
               {clipboardBenefits.length > 0 && (
-                <button className="btn btn-sm btn-ghost" onClick={() => setForm((f) => ({ ...f, benefits: clipboardBenefits.map((b) => ({ ...b })) }))}>
-                  📋 วางสิทธิ์ที่คัดลอกไว้ ({clipboardBenefits.length} รายการ)
+                <button
+                  type="button"
+                  className="btn btn-sm btn-ghost"
+                  onClick={() => setForm((f) => ({ ...f, benefits: clipboardBenefits.map((b) => ({ ...b })) }))}
+                >
+                  วางสิทธิ์ที่คัดลอกไว้ ({clipboardBenefits.length} รายการ)
                 </button>
               )}
               <div className="divider" />
               <label className="check-inline">
-                <input type="checkbox" checked={form.isRecommended} onChange={(e) => setForm({ ...form, isRecommended: e.target.checked })} />
+                <input
+                  type="checkbox"
+                  checked={form.isRecommended}
+                  onChange={(e) => setForm({ ...form, isRecommended: e.target.checked })}
+                />
                 ตั้งเป็น «แพ็กเกจแนะนำ» (มีได้เพียง 1 แพ็กเกจ)
               </label>
-              {error && <p className="alert err">{error}</p>}
+              {error && <p className="alert err" role="alert">{error}</p>}
               <div className="actions-row">
-                <button className="btn btn-ghost" onClick={() => setModal(null)}>ยกเลิก</button>
-                <button className="btn btn-primary" onClick={save}>
+                <button type="button" className="btn btn-ghost" onClick={() => setModal(null)}>
+                  ยกเลิก
+                </button>
+                <button type="button" className="btn btn-primary" onClick={save}>
                   {modal.mode === "add" ? "ยืนยันเพิ่มและเปิดใช้งานทันที" : "บันทึกและเปิดใช้งาน"}
                 </button>
               </div>

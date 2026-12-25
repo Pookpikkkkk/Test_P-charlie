@@ -75,10 +75,14 @@ export interface NewPackageInput {
 
 export interface NewBusinessProfileInput {
   ticketNumber: string;
+  lineId?: string;
+  otherContact?: string;
   businessName: string;
   positionGroup: BusinessProfileDoc["positionGroup"];
   businessCategory: string;
   companySize: BusinessProfileDoc["companySize"];
+  website?: string;
+  bio?: string;
   interestedCategories: string[];
   businessNeed: BusinessProfileDoc["businessNeed"];
 }
