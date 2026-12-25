@@ -1017,30 +1017,10 @@ input[type="checkbox"], input[type="radio"] {
   color: rgba(255, 255, 255, 0.8);
 }
 
-.ticket-quota {
-  display: inline-block;
-  width: fit-content;
-  font-size: 0.76rem;
-  font-weight: 600;
-  padding: 0.16rem 0.65rem;
-  border-radius: var(--radius-pill);
-  background: rgba(30, 58, 110, 0.08);
-  color: var(--navy);
-  margin-bottom: 0.9rem;
-}
-.ticket-card.recommended .ticket-quota {
-  background: rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.95);
-}
-.ticket-card.tier-vip .ticket-quota {
-  background: rgba(138, 93, 17, 0.12);
-  color: #6b470c;
-}
-
 .ticket-divider {
   height: 1px;
   background: rgba(30, 58, 110, 0.14);
-  margin: 0 0 0.95rem;
+  margin: 0.9rem 0 0.95rem;
 }
 .ticket-card.recommended .ticket-divider {
   background: rgba(255, 255, 255, 0.22);
@@ -1079,19 +1059,45 @@ input[type="checkbox"], input[type="radio"] {
   color: #86efac;
 }
 
-/* Bottom stub zone — fill & dashed perforation line are rendered inside the ticket SVG */
+/* Bottom stub — mask cuts the top half of both notches; dashed line bridges them (จาก ticket-card.html) */
 .ticket-stub {
   position: relative;
   z-index: 1;
   height: var(--stub-height);
-  background: transparent;
-  border-top: 0;
+  background: #e2e8f2;
+  border-radius: 0 0 20px 20px;
   padding: 0.95rem 1.5rem 1.15rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 0.55rem;
+  -webkit-mask: radial-gradient(circle var(--r) at 0 0, #0000 98%, #000) left/51% 100% no-repeat,
+               radial-gradient(circle var(--r) at 100% 0, #0000 98%, #000) right/51% 100% no-repeat;
+          mask: radial-gradient(circle var(--r) at 0 0, #0000 98%, #000) left/51% 100% no-repeat,
+               radial-gradient(circle var(--r) at 100% 0, #0000 98%, #000) right/51% 100% no-repeat;
+}
+.ticket-card.recommended .ticket-stub {
+  background: linear-gradient(170deg, #162b53, #0d1c37);
+}
+.ticket-card.tier-vip .ticket-stub {
+  background: #eadfc5;
+}
+
+/* เส้นประเชื่อมรอยเว้าสองฝั่ง */
+.ticket-stub::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 26px;
+  right: 26px;
+  border-top: 2px dashed rgba(30, 58, 110, 0.34);
+}
+.ticket-card.recommended .ticket-stub::before {
+  border-top-color: rgba(255, 255, 255, 0.5);
+}
+.ticket-card.tier-vip .ticket-stub::before {
+  border-top-color: rgba(138, 93, 17, 0.4);
 }
 
 .ticket-stub-meta {

@@ -269,39 +269,43 @@ export function ClientBooking({
     setSubmitted(false);
   }
 
-  /** แก้ผู้ถือตั๋วที่ถูกเลือกเป็นผู้สั่งซื้อ → ซิงก์ข้อมูลทั้งคู่ (Q3, Q5) */
+  /** แก้ผู้ถือตั๋วที่ถูกเลือกเป็นผู้สั่งซื้อ → ซิงก์ข้อมูลทั้งคู่แบบสองทาง (Q3, Q5)
+   *  เรียก setState แบบฟังก์ชันเท่านั้น (ไม่ side-effect ภายใน updater)
+   *  เพื่อไม่ให้ค่าที่พิมพ์ไปแล้วถูกทับ/สูญหายจาก stale closure หรือการ re-run ของ updater */
   function updateHolder(key: string, patch: Partial<HolderRow>) {
-    setHolders((prev) =>
-      prev.map((h) => {
-        const next = h.key === key ? { ...h, ...patch } : h;
-        if (linkedHolderKey === key) {
-          setBuyer({
-            firstName: next.firstName,
-            lastName: next.lastName,
-            email: next.email,
-            phone: next.phone,
-          });
-        }
-        return next;
-      }),
-    );
-  }
-
-  /** แก้ผู้สั่งซื้อ → อัปเดตผู้ถือตั๋วที่ลิงก์กลับด้วย */
-  function updateBuyer(patch: Partial<typeof buyer>) {
-    const next = { ...buyer, ...patch };
-    setBuyer(next);
-    if (linkedHolderKey) {
-      setHolders((prev) => prev.map((h) => (h.key === linkedHolderKey ? { ...h, ...next } : h)));
+    setHolders((prev) => prev.map((h) => (h.key === key ? { ...h, ...patch } : h)));
+    if (linkedHolderKey === key) {
+      const { firstName, lastName, email, phone } = patch;
+      setBuyer((prev) => ({
+        firstName: firstName ?? prev.firstName,
+        lastName: lastName ?? prev.lastName,
+        email: email ?? prev.email,
+        phone: phone ?? prev.phone,
+      }));
     }
   }
 
+  /** แก้ผู้สั่งซื้อ → อัปเดตผู้ถือตั๋วที่ลิงก์กลับด้วย (สองทางเช่นกัน) */
+  function updateBuyer(patch: Partial<typeof buyer>) {
+    setBuyer((prev) => ({ ...prev, ...patch }));
+    if (linkedHolderKey) {
+      setHolders((prev) => prev.map((h) => (h.key === linkedHolderKey ? { ...h, ...patch } : h)));
+    }
+  }
+
+  /** เลือก/เปลี่ยนผู้ถือตั๋วให้เป็นผู้สั่งซื้อ (radio) — คัดลอกเฉพาะช่องที่กรอกแล้ว
+   *  ช่องว่างจะไม่ทับข้อมูลเดิมในฝั่งผู้สั่งซื้อให้หาย */
   function chooseBuyerHolder(key: string) {
     const nextKey = linkedHolderKey === key ? undefined : key;
     setLinkedHolderKey(nextKey);
     const h = holders.find((x) => x.key === nextKey);
     if (h) {
-      setBuyer({ firstName: h.firstName, lastName: h.lastName, email: h.email, phone: h.phone });
+      setBuyer((prev) => ({
+        firstName: h.firstName || prev.firstName,
+        lastName: h.lastName || prev.lastName,
+        email: h.email || prev.email,
+        phone: h.phone || prev.phone,
+      }));
     }
   }
 
@@ -582,7 +586,7 @@ export function ClientBooking({
                 subtitle={
                   linkedHolderKey
                     ? "ซิงก์กับผู้ถือตั๋วที่เลือกไว้ แก้ที่ใดที่หนึ่งข้อมูลทั้งสองจะอัปเดตตรงกัน"
-                    : "กรอกข้อมูลผู้ติดต่อ หรือติ๊กเลือกจากผู้ถือตั๋วด้านล่างได้เลย"
+                    : "กรอกข้อมูลผู้ติดต่อเอง หรือเลือกผู้ถือตั๋วด้านล่างให้เป็นผู้สั่งซื้อ/ผู้ติดต่อ (เลือกได้ครั้งเดียว แก้ที่ใดที่หนึ่งข้อมูลอัปเดตทั้งคู่)"
                 }
               >
                 <div className="form-grid" style={{ marginBottom: 0 }}>
@@ -696,7 +700,8 @@ export function ClientBooking({
                             <div className="holder-inner-foot">
                               <label className="check-inline">
                                 <input
-                                  type="checkbox"
+                                  type="radio"
+                                  name="buyer-source"
                                   checked={linkedHolderKey === row.key}
                                   onChange={() => chooseBuyerHolder(row.key)}
                                 />
@@ -742,6 +747,12 @@ export function ClientBooking({
               <div className="section-card">
                 <div className="section-card-head">ข้อมูลผู้สั่งซื้อ / ผู้ติดต่อ</div>
                 <div className="section-card-body">
+                  {linkedHolderKey && (
+                    <p className="small muted" style={{ margin: "0 0 0.85rem" }}>
+                      ซิงก์กับผู้ถือตั๋วคนที่ {holders.findIndex((h) => h.key === linkedHolderKey) + 1} —
+                      แก้ที่ใดที่หนึ่ง ข้อมูลทั้งสองฝั่งอัปเดตตรงกันและไม่หาย
+                    </p>
+                  )}
                   <div className="form-grid" style={{ marginBottom: 0 }}>
                     <Field label="ชื่อ" required>
                       <input value={buyer.firstName} onChange={(e) => updateBuyer({ firstName: e.target.value })} />
@@ -800,7 +811,7 @@ export function ClientBooking({
                               <span>ผู้ถือตั๋วคนที่ {index + 1}</span>
                               <span className="small">ปีจบ {row.graduationYear}</span>
                             </div>
-                            <div className="form-grid" style={{ marginBottom: 0 }}>
+                            <div className="form-grid">
                               <Field label="ชื่อ" required>
                                 <input value={row.firstName} onChange={(e) => updateHolder(row.key, { firstName: e.target.value })} />
                               </Field>
@@ -813,6 +824,17 @@ export function ClientBooking({
                               <Field label="เบอร์โทรศัพท์" required>
                                 <input value={row.phone} onChange={(e) => updateHolder(row.key, { phone: e.target.value })} />
                               </Field>
+                            </div>
+                            <div className="holder-inner-foot">
+                              <label className="check-inline">
+                                <input
+                                  type="radio"
+                                  name="buyer-source"
+                                  checked={linkedHolderKey === row.key}
+                                  onChange={() => chooseBuyerHolder(row.key)}
+                                />
+                                ใช้ข้อมูลนี้เป็นผู้สั่งซื้อ / ผู้ติดต่อ
+                              </label>
                             </div>
                           </div>
                         ))}
