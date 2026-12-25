@@ -816,25 +816,29 @@ input[type="checkbox"], input[type="radio"] {
   align-items: stretch;
 }
 
-/* Wrapper carries drop-shadow that follows the true SVG cut-out ticket notches */
+/* เงาตามรูปทรงตั๋ว ต้องอยู่ที่ตัวครอบ — คัดลอกจาก ticket-card.html ทุกบรรทัด
+   (drop-shadow ไล่ตามรูปจริงหลัง mask ตัดรอยเว้า ขอบเงาจึงโค้งเข้ารอยเว้าอัตโนมัติ) */
 .ticket-shadow-wrap {
   display: flex;
   flex-direction: column;
-  filter: drop-shadow(0 6px 16px rgba(15, 23, 42, 0.08)) drop-shadow(0 1px 3px rgba(15, 23, 42, 0.05));
+  filter: drop-shadow(0 0 1px #9AA3B5) drop-shadow(0 6px 12px rgba(28, 42, 78, 0.1));
   transition: transform 0.18s ease, filter 0.18s ease;
+}
+.ticket-shadow-wrap.tier-vip {
+  filter: drop-shadow(0 0 1px #d6c398) drop-shadow(0 6px 12px rgba(28, 42, 78, 0.1));
 }
 .ticket-shadow-wrap:hover {
   transform: translateY(-4px);
-  filter: drop-shadow(0 14px 28px rgba(22, 43, 82, 0.16)) drop-shadow(0 2px 6px rgba(15, 23, 42, 0.08));
+  filter: drop-shadow(0 0 1px #9AA3B5) drop-shadow(0 14px 28px rgba(22, 43, 82, 0.16)) drop-shadow(0 2px 6px rgba(15, 23, 42, 0.08));
 }
 .ticket-shadow-wrap.selected {
-  filter: drop-shadow(0 10px 24px rgba(179, 27, 27, 0.22));
+  filter: drop-shadow(0 0 1px #b31b1b) drop-shadow(0 10px 24px rgba(179, 27, 27, 0.22));
 }
 .ticket-shadow-wrap.recommended {
-  filter: drop-shadow(0 12px 28px rgba(22, 43, 82, 0.24)) drop-shadow(0 2px 6px rgba(15, 23, 42, 0.1));
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.5)) drop-shadow(0 12px 28px rgba(22, 43, 82, 0.24)) drop-shadow(0 2px 6px rgba(15, 23, 42, 0.1));
 }
 .ticket-shadow-wrap.recommended.selected {
-  filter: drop-shadow(0 14px 30px rgba(179, 27, 27, 0.28));
+  filter: drop-shadow(0 0 1px #e57373) drop-shadow(0 14px 30px rgba(179, 27, 27, 0.28));
 }
 
 /* Transparent container — actual notched shape, fill, border, stub & dashed line come from inline SVG */

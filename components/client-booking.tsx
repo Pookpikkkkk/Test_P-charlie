@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Badge, Card, Empty, Field, OrderSummaryCard, Stepper } from "@/components/common";
 import {
   IconCalendar,
@@ -86,30 +86,6 @@ function PromptPayQrSvg() {
   );
 }
 
-function buildTicketPath(W: number, H: number, tearY: number, r: number, n: number, inset: number) {
-  const s = inset;
-  const dy = Math.sqrt(Math.max(0, n * n - s * s));
-  const yTop = Math.max(r + 2, tearY - dy);
-  const yBot = Math.min(H - r - 2, tearY + dy);
-  const cr = Math.max(0, r - s);
-  return [
-    `M ${r} ${s}`,
-    `L ${W - r} ${s}`,
-    `A ${cr} ${cr} 0 0 1 ${W - s} ${r}`,
-    `L ${W - s} ${yTop}`,
-    `A ${n} ${n} 0 0 0 ${W - s} ${yBot}`,
-    `L ${W - s} ${H - r}`,
-    `A ${cr} ${cr} 0 0 1 ${W - r} ${H - s}`,
-    `L ${r} ${H - s}`,
-    `A ${cr} ${cr} 0 0 1 ${s} ${H - r}`,
-    `L ${s} ${yBot}`,
-    `A ${n} ${n} 0 0 0 ${s} ${yTop}`,
-    `L ${s} ${r}`,
-    `A ${cr} ${cr} 0 0 1 ${r} ${s}`,
-    "Z",
-  ].join(" ");
-}
-
 function TicketShapeCard({
   isRecommended,
   isVip,
@@ -125,177 +101,39 @@ function TicketShapeCard({
   stubContent: ReactNode;
   badge?: ReactNode;
 }) {
-  const uid = useId().replace(/:/g, "");
-  const cardRef = useRef<HTMLElement>(null);
-  const stubRef = useRef<HTMLDivElement>(null);
-  const [geo, setGeo] = useState<{ w: number; h: number; tearY: number } | null>(null);
-
-  useLayoutEffect(() => {
-    const card = cardRef.current;
-    const stub = stubRef.current;
-    if (!card || !stub) return;
-
-    const measure = () => {
-      const w = card.offsetWidth;
-      const h = card.offsetHeight;
-      const tearY = stub.offsetTop;
-      if (w > 0 && h > 0) {
-        setGeo((prev) =>
-          prev && prev.w === w && prev.h === h && prev.tearY === tearY ? prev : { w, h, tearY },
-        );
-      }
-    };
-
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(card);
-    ro.observe(stub);
-    return () => ro.disconnect();
-  }, []);
-
-  const notchR = 18;
-  const cornerR = 22;
-  const strokeW = selected ? 2 : 1.5;
-  const inset = strokeW / 2;
-
-  const clipPathD = geo ? buildTicketPath(geo.w, geo.h, geo.tearY, cornerR, notchR, 0) : "";
-  const strokePathD = geo ? buildTicketPath(geo.w, geo.h, geo.tearY, cornerR, notchR, inset) : "";
-
-  const bodyGrad = isRecommended
-    ? ["#244682", "#132547"]
-    : isVip
-      ? ["#fffdf7", "#f6efe0"]
-      : ["#ffffff", "#f1f4f9"];
-  const stripeColor = isRecommended
-    ? "rgba(255,255,255,0.045)"
-    : isVip
-      ? "rgba(161,120,32,0.05)"
-      : "rgba(30,58,110,0.03)";
-  const stubFill = isRecommended ? "rgba(8,19,40,0.52)" : isVip ? "#eadfc5" : "#e2e8f2";
-  const dashColor = isRecommended
-    ? "rgba(255,255,255,0.5)"
-    : isVip
-      ? "rgba(138,93,17,0.4)"
-      : "rgba(30,58,110,0.34)";
-  const borderColor = selected
-    ? "#b31b1b"
-    : isRecommended
-      ? "#162b52"
-      : isVip
-        ? "#d6c398"
-        : "#cbd5e1";
-
-  const frameInset = 10;
-  const frameColor = isRecommended
-    ? "rgba(255,255,255,0.2)"
-    : isVip
-      ? "rgba(161,120,32,0.26)"
-      : "rgba(30,58,110,0.14)";
-
   return (
     <div
       className={`ticket-shadow-wrap ${isRecommended ? "recommended" : ""} ${selected ? "selected" : ""}`}
     >
       <article
-        ref={cardRef}
         className={`ticket-card ${isRecommended ? "recommended" : ""} ${isVip && !isRecommended ? "tier-vip" : ""}`}
       >
-        {geo && (
-          <svg
-            className="ticket-bg-svg"
-            width={geo.w}
-            height={geo.h}
-            viewBox={`0 0 ${geo.w} ${geo.h}`}
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id={`bg-${uid}`} x1="0" y1="0" x2="0.18" y2="1">
-                <stop offset="0%" stopColor={bodyGrad[0]} />
-                <stop offset="100%" stopColor={bodyGrad[1]} />
-              </linearGradient>
-              <pattern
-                id={`pat-${uid}`}
-                width="16"
-                height="16"
-                patternUnits="userSpaceOnUse"
-                patternTransform="rotate(-35)"
-              >
-                <rect width="6" height="16" fill={stripeColor} />
-              </pattern>
-              <clipPath id={`clip-${uid}`}>
-                <path d={clipPathD} />
-              </clipPath>
-            </defs>
-
-            {/* Clipped ticket body + stub (notches stay 100% transparent) */}
-            <g clipPath={`url(#clip-${uid})`}>
-              <rect x="0" y="0" width={geo.w} height={geo.h} fill={`url(#bg-${uid})`} />
-              <rect x="0" y="0" width={geo.w} height={geo.h} fill={`url(#pat-${uid})`} />
-              <rect
-                x="0"
-                y={geo.tearY}
-                width={geo.w}
-                height={Math.max(0, geo.h - geo.tearY)}
-                fill={stubFill}
-              />
-              {/* Subtle inner printed border frame above tear line */}
-              <rect
-                x={frameInset}
-                y={frameInset}
-                width={Math.max(0, geo.w - frameInset * 2)}
-                height={Math.max(0, geo.tearY - frameInset * 2)}
-                rx="14"
-                fill="none"
-                stroke={frameColor}
-                strokeWidth="1"
-              />
-            </g>
-
-            {/* Perforated dashed line from left notch center apex to right notch center apex */}
-            <line
-              x1={notchR}
-              y1={geo.tearY}
-              x2={Math.max(notchR, geo.w - notchR)}
-              y2={geo.tearY}
-              stroke={dashColor}
-              strokeWidth="2"
-              strokeDasharray="6 6"
-              strokeLinecap="round"
-            />
-
-            {/* Single continuous outer border stroke curving into both 18px semicircular notches */}
-            <path
-              d={strokePathD}
-              fill="none"
-              stroke={borderColor}
-              strokeWidth={strokeW}
-            />
-          </svg>
-        )}
-
         {badge}
 
-        {/* Background ticket watermark artwork */}
-        <svg
-          className="ticket-watermark"
-          width="190"
-          height="130"
-          viewBox="0 0 190 130"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M14 14C14 8.477 18.477 4 24 4H166C171.523 4 176 8.477 176 14V45C165.507 45 157 53.507 157 64C157 74.493 165.507 83 176 83V116C176 121.523 171.523 126 166 126H24C18.477 126 14 121.523 14 116V83C24.493 83 33 74.493 33 64C33 53.507 24.493 45 14 45V14Z"
-            fill="currentColor"
-          />
-          <line x1="128" y1="16" x2="128" y2="114" stroke="#000" strokeOpacity="0.22" strokeWidth="3" strokeDasharray="6 6" />
-          <circle cx="80" cy="65" r="24" stroke="#000" strokeOpacity="0.18" strokeWidth="4" />
-        </svg>
+        {/* Ticket body: fill, rounded top and semicircular notches come from CSS mask */}
+        <div className="ticket-body">
+          {/* Background ticket watermark artwork */}
+          <svg
+            className="ticket-watermark"
+            width="190"
+            height="130"
+            viewBox="0 0 190 130"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M14 14C14 8.477 18.477 4 24 4H166C171.523 4 176 8.477 176 14V45C165.507 45 157 53.507 157 64C157 74.493 165.507 83 176 83V116C176 121.523 171.523 126 166 126H24C18.477 126 14 121.523 14 116V83C24.493 83 33 74.493 33 64C33 53.507 24.493 45 14 45V14Z"
+              fill="currentColor"
+            />
+            <line x1="128" y1="16" x2="128" y2="114" stroke="#000" strokeOpacity="0.22" strokeWidth="3" strokeDasharray="6 6" />
+            <circle cx="80" cy="65" r="24" stroke="#000" strokeOpacity="0.18" strokeWidth="4" />
+          </svg>
 
-        <div className="ticket-top">{topContent}</div>
-        <div ref={stubRef} className="ticket-stub">
-          {stubContent}
+          <div className="ticket-body-inner">{topContent}</div>
         </div>
+
+        {/* Stub: rounded bottom, top notches and dashed perforation come from CSS mask */}
+        <div className="ticket-stub">{stubContent}</div>
       </article>
     </div>
   );
