@@ -103,7 +103,7 @@ function TicketShapeCard({
 }) {
   return (
     <div
-      className={`ticket-shadow-wrap ${isRecommended ? "recommended" : ""} ${selected ? "selected" : ""}`}
+      className={`ticket-shadow-wrap ${isRecommended ? "recommended" : ""} ${selected ? "selected" : ""} ${isVip && !isRecommended ? "tier-vip" : ""}`}
     >
       <article
         className={`ticket-card ${isRecommended ? "recommended" : ""} ${isVip && !isRecommended ? "tier-vip" : ""}`}
@@ -470,7 +470,6 @@ export function ClientBooking({
                       <div className="ticket-price">
                         {p.pricePerTicket.toLocaleString("th-TH")} <small>บาท / ใบ</small>
                       </div>
-                      <span className="ticket-quota">คงเหลือ {remaining} / {p.totalTickets} ใบ</span>
                       <div className="ticket-divider" />
                       <div className="ticket-benefits-label">สิทธิ์ที่จะได้รับ</div>
                       <ul className="ticket-benefits">

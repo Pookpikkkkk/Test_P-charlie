@@ -841,7 +841,7 @@ input[type="checkbox"], input[type="radio"] {
   filter: drop-shadow(0 0 1px #e57373) drop-shadow(0 14px 30px rgba(179, 27, 27, 0.28));
 }
 
-/* Transparent container — actual notched shape, fill, border, stub & dashed line come from inline SVG */
+/* Transparent container — notched shape comes from CSS mask on .ticket-body / .ticket-stub */
 .ticket-card {
   --stub-height: 112px;
   position: relative;
@@ -856,20 +856,11 @@ input[type="checkbox"], input[type="radio"] {
   color: #fff;
 }
 
-.ticket-bg-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* Oversized watermark ticket graphic in background */
+/* Oversized watermark ticket graphic in background (inside .ticket-body) */
 .ticket-watermark {
   position: absolute;
   right: -14px;
-  bottom: calc(var(--stub-height) + 18px);
+  bottom: 18px;
   color: var(--navy);
   opacity: 0.055;
   transform: rotate(-16deg);
@@ -899,10 +890,57 @@ input[type="checkbox"], input[type="radio"] {
   box-shadow: 0 3px 10px rgba(179, 27, 27, 0.4);
 }
 
-.ticket-top {
+/* =========================================================
+   Ticket body — โครงสร้าง + mask คัดลอกจาก ticket-card.html ทุกบรรทัด
+   (รอยเว้าครึ่งวงกลมถูกเจาะทะลุจริงด้วย mask ไม่ใช่วงกลมแปะทับ)
+   ========================================================= */
+.ticket-body,
+.ticket-stub {
+  --r: 18px;
+}
+.ticket-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 1.9rem 1.75rem 1.35rem;
+  background: repeating-linear-gradient(55deg, rgba(30, 58, 110, 0.03) 0 6px, rgba(30, 58, 110, 0) 6px 16px),
+    linear-gradient(170deg, #ffffff, #f1f4f9);
+  border-radius: 20px 20px 0 0;
+  -webkit-mask: radial-gradient(circle var(--r) at 0 100%, #0000 98%, #000) left/51% 100% no-repeat,
+               radial-gradient(circle var(--r) at 100% 100%, #0000 98%, #000) right/51% 100% no-repeat;
+          mask: radial-gradient(circle var(--r) at 0 100%, #0000 98%, #000) left/51% 100% no-repeat,
+               radial-gradient(circle var(--r) at 100% 100%, #0000 98%, #000) right/51% 100% no-repeat;
+}
+.ticket-card.recommended .ticket-body {
+  background: repeating-linear-gradient(55deg, rgba(255, 255, 255, 0.045) 0 6px, rgba(255, 255, 255, 0) 6px 16px),
+    linear-gradient(170deg, #244682, #132547);
+}
+.ticket-card.tier-vip .ticket-body {
+  background: repeating-linear-gradient(55deg, rgba(161, 120, 32, 0.05) 0 6px, rgba(161, 120, 32, 0) 6px 16px),
+    linear-gradient(170deg, #fffdf7, #f6efe0);
+}
+
+/* Subtle inner printed border frame above the tear line */
+.ticket-body::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(30, 58, 110, 0.14);
+  border-radius: 14px;
+  pointer-events: none;
+}
+.ticket-card.recommended .ticket-body::after {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.ticket-card.tier-vip .ticket-body::after {
+  border-color: rgba(161, 120, 32, 0.26);
+}
+
+/* Content sits above the watermark, both stay inside the mask */
+.ticket-body-inner {
   position: relative;
   z-index: 1;
-  padding: 1.9rem 1.75rem 1.35rem;
   flex: 1;
   display: flex;
   flex-direction: column;
