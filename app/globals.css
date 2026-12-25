@@ -812,69 +812,125 @@ input[type="checkbox"], input[type="radio"] {
 .pkg-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.6rem;
+  gap: 1.75rem;
   align-items: stretch;
 }
 
-/* Perforated ticket card */
+/* Wrapper carries drop-shadow that follows the true SVG cut-out ticket notches */
+.ticket-shadow-wrap {
+  display: flex;
+  flex-direction: column;
+  filter: drop-shadow(0 6px 16px rgba(15, 23, 42, 0.08)) drop-shadow(0 1px 3px rgba(15, 23, 42, 0.05));
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+.ticket-shadow-wrap:hover {
+  transform: translateY(-4px);
+  filter: drop-shadow(0 14px 28px rgba(22, 43, 82, 0.16)) drop-shadow(0 2px 6px rgba(15, 23, 42, 0.08));
+}
+.ticket-shadow-wrap.selected {
+  filter: drop-shadow(0 10px 24px rgba(179, 27, 27, 0.22));
+}
+.ticket-shadow-wrap.recommended {
+  filter: drop-shadow(0 12px 28px rgba(22, 43, 82, 0.24)) drop-shadow(0 2px 6px rgba(15, 23, 42, 0.1));
+}
+.ticket-shadow-wrap.recommended.selected {
+  filter: drop-shadow(0 14px 30px rgba(179, 27, 27, 0.28));
+}
+
+/* Transparent container — actual notched shape, fill, border, stub & dashed line come from inline SVG */
 .ticket-card {
+  --stub-height: 112px;
   position: relative;
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  box-shadow: var(--shadow-card);
-  overflow: visible;
-  transition: transform 0.16s, box-shadow 0.16s, border-color 0.16s;
-}
-.ticket-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-pop);
-}
-.ticket-card.selected {
-  border-color: var(--primary);
+  flex: 1;
+  background: transparent;
+  border: 0;
+  color: var(--text);
 }
 .ticket-card.recommended {
-  background: linear-gradient(170deg, var(--navy) 0%, var(--navy-deep) 100%);
-  border-color: var(--navy-deep);
   color: #fff;
-  box-shadow: 0 12px 32px rgba(22, 43, 82, 0.22);
 }
-.ticket-card.recommended.selected {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px var(--primary), 0 12px 32px rgba(22, 43, 82, 0.24);
+
+.ticket-bg-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Oversized watermark ticket graphic in background */
+.ticket-watermark {
+  position: absolute;
+  right: -14px;
+  bottom: calc(var(--stub-height) + 18px);
+  color: var(--navy);
+  opacity: 0.055;
+  transform: rotate(-16deg);
+  pointer-events: none;
+  z-index: 0;
+}
+.ticket-card.recommended .ticket-watermark {
+  color: #fff;
+  opacity: 0.09;
+}
+.ticket-card.tier-vip .ticket-watermark {
+  color: #9a6b11;
+  opacity: 0.1;
 }
 
 .ticket-rec-badge {
   position: absolute;
-  top: 0;
-  right: 22px;
+  top: 1px;
+  right: 26px;
+  z-index: 3;
   background: var(--primary);
   color: #fff;
   font-size: 0.78rem;
   font-weight: 700;
-  padding: 0.28rem 0.9rem;
+  padding: 0.3rem 0.95rem;
   border-radius: 0 0 10px 10px;
-  box-shadow: 0 3px 8px rgba(179, 27, 27, 0.35);
+  box-shadow: 0 3px 10px rgba(179, 27, 27, 0.4);
 }
 
 .ticket-top {
-  padding: 1.75rem 1.6rem 1.35rem;
+  position: relative;
+  z-index: 1;
+  padding: 1.9rem 1.75rem 1.35rem;
   flex: 1;
   display: flex;
   flex-direction: column;
+}
+
+.ticket-admit-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  opacity: 0.78;
+  margin-bottom: 0.45rem;
+}
+.ticket-card.recommended .ticket-admit-row {
+  color: rgba(255, 255, 255, 0.78);
+}
+.ticket-card.tier-vip .ticket-admit-row {
+  color: #7c5812;
 }
 
 .ticket-name-row {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.75rem;
 }
 .ticket-dot {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--navy-deep);
   color: #fff;
@@ -886,25 +942,32 @@ input[type="checkbox"], input[type="radio"] {
   background: #fff;
   color: var(--navy-deep);
 }
+.ticket-card.tier-vip .ticket-dot {
+  background: #8a5d11;
+  color: #fff;
+}
 .ticket-name-row h3 {
   margin: 0;
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 800;
   letter-spacing: 0.02em;
 }
 
 .ticket-price {
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.18;
   color: var(--navy-deep);
   margin-bottom: 0.35rem;
 }
 .ticket-card.recommended .ticket-price {
   color: #fff;
 }
+.ticket-card.tier-vip .ticket-price {
+  color: #4f3509;
+}
 .ticket-price small {
-  font-size: 0.48em;
+  font-size: 0.46em;
   font-weight: 500;
   color: var(--muted);
 }
@@ -915,30 +978,37 @@ input[type="checkbox"], input[type="radio"] {
 .ticket-quota {
   display: inline-block;
   width: fit-content;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
-  padding: 0.16rem 0.6rem;
+  padding: 0.16rem 0.65rem;
   border-radius: var(--radius-pill);
-  background: var(--surface-muted);
-  color: var(--muted);
+  background: rgba(30, 58, 110, 0.08);
+  color: var(--navy);
   margin-bottom: 0.9rem;
 }
 .ticket-card.recommended .ticket-quota {
   background: rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.95);
+}
+.ticket-card.tier-vip .ticket-quota {
+  background: rgba(138, 93, 17, 0.12);
+  color: #6b470c;
 }
 
 .ticket-divider {
   height: 1px;
-  background: var(--border);
-  margin: 0 0 1rem;
+  background: rgba(30, 58, 110, 0.14);
+  margin: 0 0 0.95rem;
 }
 .ticket-card.recommended .ticket-divider {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
+}
+.ticket-card.tier-vip .ticket-divider {
+  background: rgba(138, 93, 17, 0.2);
 }
 
 .ticket-benefits-label {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 700;
   margin-bottom: 0.55rem;
 }
@@ -967,64 +1037,53 @@ input[type="checkbox"], input[type="radio"] {
   color: #86efac;
 }
 
-/* Perforated tear divider with semicircular cutouts */
-.ticket-tear {
-  position: relative;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  margin: 0;
-}
-.ticket-tear::before,
-.ticket-tear::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--bg);
-  border: 1.5px solid var(--border);
-  z-index: 2;
-}
-.ticket-tear::before {
-  left: -13px;
-  clip-path: inset(0 0 0 50%);
-}
-.ticket-tear::after {
-  right: -13px;
-  clip-path: inset(0 50% 0 0);
-}
-.ticket-card.recommended .ticket-tear::before,
-.ticket-card.recommended .ticket-tear::after {
-  border-color: var(--navy-deep);
-}
-.ticket-card.selected .ticket-tear::before,
-.ticket-card.selected .ticket-tear::after {
-  border-color: var(--primary);
-}
-.ticket-tear-line {
-  width: 100%;
-  margin: 0 18px;
-  border-top: 2px dashed var(--border-strong);
-}
-.ticket-card.recommended .ticket-tear-line {
-  border-top-color: rgba(255, 255, 255, 0.42);
-}
-
+/* Bottom stub zone — fill & dashed perforation line are rendered inside the ticket SVG */
 .ticket-stub {
-  background: var(--surface-tint);
-  border-radius: 0 0 calc(var(--radius-xl) - 2px) calc(var(--radius-xl) - 2px);
-  padding: 0.9rem 1.4rem 1.35rem;
+  position: relative;
+  z-index: 1;
+  height: var(--stub-height);
+  background: transparent;
+  border-top: 0;
+  padding: 0.95rem 1.5rem 1.15rem;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.55rem;
 }
-.ticket-card.recommended .ticket-stub {
-  background: rgba(255, 255, 255, 0.08);
+
+.ticket-stub-meta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(22, 43, 82, 0.58);
 }
+.ticket-card.recommended .ticket-stub-meta {
+  color: rgba(255, 255, 255, 0.62);
+}
+.ticket-card.tier-vip .ticket-stub-meta {
+  color: rgba(79, 53, 9, 0.62);
+}
+.ticket-barcode {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 14px;
+  opacity: 0.5;
+}
+.ticket-barcode i {
+  display: block;
+  width: 2px;
+  background: currentColor;
+  border-radius: 1px;
+}
+.ticket-barcode i.w2 { width: 3.5px; }
+.ticket-barcode i.sp { background: transparent; width: 2px; }
+
 .ticket-stub .btn-stub {
   width: 100%;
   min-height: 44px;
@@ -1042,6 +1101,13 @@ input[type="checkbox"], input[type="radio"] {
 }
 .ticket-card.recommended .ticket-stub .btn-stub:hover {
   background: var(--primary-hover);
+}
+.ticket-card.tier-vip .ticket-stub .btn-stub {
+  background: #5b3f0c;
+  color: #fff;
+}
+.ticket-card.tier-vip .ticket-stub .btn-stub:hover {
+  background: #422d08;
 }
 
 .qty-control-stub {
