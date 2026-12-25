@@ -1,0 +1,12 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // หลักฐานการชำระเงิน: JPG/PNG/PDF ขนาดไม่เกิน 5 MB (Client E9)
+    match /paymentProofs/{orderId}/{fileName} {
+      allow read: if true;
+      allow write: if request.resource.size <= 5 * 1024 * 1024
+                   && request.resource.contentType in ['image/jpeg', 'image/png', 'application/pdf'];
+      allow delete: if false; // เก็บประวัติทุกครั้ง (Q9)
+    }
+  }
+}

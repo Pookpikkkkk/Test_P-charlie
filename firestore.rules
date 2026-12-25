@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    // งาน + แพ็กเกจ + Master data: อ่านได้เฉพาะรายการที่เปิดใช้งาน (Client หน้าแรก)
+    match /events/{eventId} {
+      allow read: if resource.data.isActive == true;
+      allow write: if isAdmin();
+    }
+    match /packages/{packageId} {
+      allow read: if resource.data.isActive == true;
+      allow write: if isAdmin();
+    }
+    match /masterData/{topicId} {
+      allow read: if resource.data.isActive == true;
+      allow write: if isAdmin();
+    }
+
+    // คำสั่งซื้อ / หลักฐาน / โปรไฟล์ธุรกิจ
+    // ⚠️ ตอน Prototype อนุญาตอ่าน/สร้างเพื่อทดสอบ flow โดยไม่ต้อง Login (Q28: Client ไม่มี Login)
+    //    ก่อนขึ้น Production ควรย้ายการตรวจสอบ เลขที่+เบอร์โทร และการเปลี่ยนสถานะ
+    //    ไปเป็น Cloud Functions / Admin SDK เพื่อป้องกันการแก้สถานะจาก Client
+    match /orders/{orderId} {
+      allow read, create: if true;
+      allow update, delete: if isAdmin();
+    }
+    match /paymentProofs/{proofId} {
+      allow read, create: if true;
+      allow update, delete: if isAdmin();
+    }
+    match /businessProfiles/{profileId} {
+      allow read, create: if true;
+      allow update, delete: if isAdmin();
+    }
+    match /matches/{matchId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /emailLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+    match /admins/{adminId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
