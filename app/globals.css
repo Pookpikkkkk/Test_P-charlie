@@ -186,9 +186,11 @@ pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; }
 .header-nav::-webkit-scrollbar { display: none; }
 
 .header-nav button {
+  position: relative; /* เส้นใต้วางแบบ absolute → ไม่ขยับขนาด/ระยะห่างตอนสลับหน้า */
   border: 0;
   background: transparent;
-  color: rgba(255, 255, 255, 0.84);
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.75); /* เมนูที่ไม่ได้เลือก ~75% */
   font: inherit;
   font-size: 0.88rem;
   font-weight: 600;
@@ -196,20 +198,39 @@ pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; }
   border-radius: var(--radius-pill);
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: color 0.15s;
 }
 .header-nav button:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: transparent;
+  color: #fff; /* hover สว่างขึ้นเฉพาะข้อความ ไม่มีพื้นหลัง */
+}
+.header-nav button:active,
+.header-nav button:focus {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  outline: none;
 }
 .header-nav button.active {
-  background: transparent;
-  color: #fff;
-  /* แสดงเป็นเส้นใต้เมนูที่เลือกเท่านั้น */
-  text-decoration: underline;
-  text-decoration-color: var(--primary);
-  text-decoration-thickness: 3px;
-  text-underline-offset: 5px;
+  color: #fff; /* เมนูหน้าปัจจุบัน = ขาว 100% */
+}
+/* เส้นใต้เมนูที่เลือก: ขาว 3px ปลายมน กว้างเท่าข้อความ (left/right = padding 0.78rem)
+   ใต้ข้อความ ~8px (เท่ากับ padding-bottom 0.48rem) */
+.header-nav button.active::after,
+.header-nav button:focus-visible::after {
+  content: "";
+  position: absolute;
+  left: 0.78rem;
+  right: 0.78rem;
+  bottom: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: #fff;
+  pointer-events: none;
+}
+/* คีย์บอร์ด: เส้นใต้สีฟ้าอ่อนแทนกรอบ focus */
+.header-nav button:focus-visible::after {
+  background: #93c5fd;
 }
 .header-nav .nav-muted {
   color: rgba(255, 255, 255, 0.72);

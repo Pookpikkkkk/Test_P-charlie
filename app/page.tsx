@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminLogin, AdminMatching, AdminMatchHistory, AdminPackages, AdminProofReview } from "@/components/admin-panels";
 import { AdminMasterData, AdminOrderHistory, AdminTicketHistory } from "@/components/admin-history";
 import { ClientBooking } from "@/components/client-booking";
@@ -50,7 +50,20 @@ function Shell() {
     if (page === "matching") setMatchPrefill(null);
     if (page === "booking") setResumeOrderId(null);
     setClientPage(page);
+    // ผูกหน้ากับ URL (?page=...) เพื่อให้ refresh / เปิดลิงก์โดยตรงกลับมาที่หน้าเดิม
+    const url = new URL(window.location.href);
+    if (page === "booking") url.searchParams.delete("page");
+    else url.searchParams.set("page", page);
+    window.history.replaceState(null, "", url);
   };
+
+  // อ่านหน้าจาก URL ตอนเปิด (refresh / เข้าจากลิงก์โดยตรง)
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get("page");
+    if (p && (p === "email" || CLIENT_MENU.some((m) => m.key === p))) {
+      setClientPage(p as ClientPage);
+    }
+  }, []);
 
   const isEmailActive = role === "client" ? clientPage === "email" : adminPage === "email";
 
