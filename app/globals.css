@@ -2156,7 +2156,7 @@ tbody tr:hover { background: #fafbfd; }
   margin: 0 0 1.4rem;
 }
 .email-preview-body {
-  max-width: 1100px; /* กว้างพอให้การ์ด 5 คอลัมน์ (ป้าย 20px / ค่า 24px) แสดงเต็มตามสเปก */
+  max-width: 720px;
   margin: 0 auto;
 }
 .email-greet {
@@ -2194,30 +2194,29 @@ tbody tr:hover { background: #fafbfd; }
   color: var(--muted);
   margin: 0 0 0.5rem;
 }
-/* การ์ดรายละเอียดคำสั่งซื้อ — สเปก Figma (Rectangle 227) + ปรับตามคำสั่ง:
-   พื้นหลังขาวเหมือนพื้นตารางรายการตั๋ว · ขอบ 2px #9A9A9A · มุม 15px
-   ป้าย 20px #757575 น้ำหนัก 400 · ค่า 24px ดำน้ำหนัก 600 · เลขคำสั่งซื้อ 32px หนา 700
-   คั่นคอลัมน์ด้วยเส้นตั้ง 2px #9A9A9A */
+/* การ์ดรายละเอียดคำสั่งซื้อ — ปรับขนาด/เส้นขอบ/ระยะให้เท่ากับตารางรายการตั๋ว (.email-table / .email-table-wrap):
+   พื้นขาว --surface · ขอบ 1px --border · คอลัมน์คั่นเส้นตั้ง 1px --border
+   หัวข้อ 0.78rem (เท่า th) · ค่า 0.86rem (เท่า td) · เลขคำสั่งซื้อ 1.05rem หนา 700 */
 .email-order-card {
   background: var(--surface);
-  border: 2px solid #9a9a9a;
+  border: 1px solid var(--border);
   border-radius: 15px;
-  padding: 1.05rem 1.3rem 1.25rem;
+  padding: 0.6rem 0.85rem;
   margin-bottom: 1.3rem;
 }
 .email-order-no {
   display: flex;
   align-items: baseline;
-  gap: 0.7rem;
-  margin-bottom: 0.95rem;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
 }
 .email-order-no span {
-  font-size: 20px; /* ป้าย "เลขที่คำสั่งซื้อ" */
+  font-size: 0.78rem; /* เท่าหัวตารางรายการตั๋ว */
   font-weight: 400;
   color: #757575;
 }
 .email-order-no b {
-  font-size: 32px; /* #PCK7M3Q9XR */
+  font-size: 1.05rem; /* เลขคำสั่งซื้อ — เด่นกว่าแต่สเกลเดียวกับตาราง */
   font-weight: 700;
   color: #000;
   letter-spacing: 0.02em;
@@ -2227,8 +2226,8 @@ tbody tr:hover { background: #fafbfd; }
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .email-order-grid > div {
-  padding: 0 0.85rem;
-  border-left: 2px solid #9a9a9a;
+  padding: 0 0.75rem;
+  border-left: 1px solid var(--border);
   min-width: 0;
 }
 .email-order-grid > div:first-child {
@@ -2237,13 +2236,13 @@ tbody tr:hover { background: #fafbfd; }
 }
 .email-order-grid span {
   display: block;
-  font-size: 20px; /* หัวข้อคอลัมน์ */
+  font-size: 0.78rem; /* เท่าหัวตาราง */
   font-weight: 400;
   color: #757575;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.15rem;
 }
 .email-order-grid b {
-  font-size: 24px; /* ค่าในช่อง */
+  font-size: 0.86rem; /* เท่าเซลล์ตาราง */
   font-weight: 600;
   color: #000;
   word-break: break-word;
