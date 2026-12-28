@@ -102,8 +102,16 @@ export function ClientMatching({
   }
 
   function submitForm() {
-    if (!form.businessCategory || !form.businessNeed) {
-      setError("กรุณาเลือกประเภทธุรกิจและความต้องการทางธุรกิจ (*)");
+    /** ช่องบังคับกรอก (*) ตามที่ระบุในฟอร์ม */
+    const missing: string[] = [];
+    if (!form.positionGroup) missing.push("ตำแหน่ง / บทบาท");
+    if (!form.businessName.trim()) missing.push("ชื่อธุรกิจ / แบรนด์");
+    if (!form.businessCategory) missing.push("ประเภทธุรกิจ");
+    if (!form.companySize) missing.push("ขนาดบริษัท");
+    if (!form.interestedCategories.length) missing.push("ธุรกิจที่สนใจ");
+    if (!form.businessNeed) missing.push("ความต้องการทางธุรกิจ");
+    if (missing.length) {
+      setError(`กรุณากรอกช่องที่บังคับ (*) ให้ครบ — ยังไม่ได้กรอก: ${missing.join(", ")}`);
       return;
     }
     if (otherInterestSelected && !form.interestedOther.trim()) {
@@ -263,7 +271,7 @@ export function ClientMatching({
                 <Field label="เบอร์โทรศัพท์">
                   <input value={holder.phone} disabled />
                 </Field>
-                <Field label="ตำแหน่ง / บทบาท">
+                <Field label="ตำแหน่ง / บทบาท" required>
                   <select
                     value={form.positionGroup}
                     onChange={(e) => setForm({ ...form, positionGroup: e.target.value })}
@@ -296,7 +304,7 @@ export function ClientMatching({
             <div className="section-card-head">ข้อมูลธุรกิจ</div>
             <div className="section-card-body">
               <div className="form-grid" style={{ marginBottom: 0 }}>
-                <Field label="ชื่อธุรกิจ / แบรนด์">
+                <Field label="ชื่อธุรกิจ / แบรนด์" required>
                   <input
                     value={form.businessName}
                     onChange={(e) => setForm({ ...form, businessName: e.target.value })}
@@ -314,7 +322,7 @@ export function ClientMatching({
                     ))}
                   </select>
                 </Field>
-                <Field label="ขนาดบริษัท">
+                <Field label="ขนาดบริษัท" required>
                   <select
                     value={form.companySize}
                     onChange={(e) => setForm({ ...form, companySize: e.target.value })}
@@ -347,8 +355,8 @@ export function ClientMatching({
             <div className="section-card-head">ประเภทธุรกิจที่สนใจ</div>
             <div className="section-card-body">
               <div>
-                <strong>ธุรกิจที่สนใจ</strong>
-                <div className="small">เลือกได้สูงสุด 3 หมวด · เลือกแล้ว {form.interestedCategories.length}/3</div>
+                <strong>ธุรกิจที่สนใจ <span className="req">*</span></strong>
+                <div className="small">ต้องเลือกอย่างน้อย 1 หมวด · สูงสุด 3 หมวด · เลือกแล้ว {form.interestedCategories.length}/3</div>
                 <div className="chip-grid">
                   {categories.map((c) => (
                     <label
