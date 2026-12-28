@@ -1679,17 +1679,39 @@ input[type="checkbox"], input[type="radio"] {
 }
 
 /* =========================================================
-   "อื่น ๆ" → ช่องกรอกธุรกิจที่สนใจ (แสดงเมื่อเลือกตัวเลือกอื่น ๆ)
+   "อื่น ๆ" → ช่องกรอกธุรกิจที่สนใจ (Underline input — แสดงเฉพาะเมื่อเลือกอื่น ๆ)
    ========================================================= */
 .other-input {
-  margin: -0.45rem 0 1rem;
-  padding: 0.9rem 1rem 0.85rem;
-  background: var(--surface-tint);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-md);
+  margin: -0.3rem 0 1.05rem;
+  max-width: 460px;
 }
-.other-input .field { max-width: 520px; }
-.other-input .small { display: block; margin-top: 0.45rem; }
+.other-input .underline-input {
+  width: 100%;
+  min-height: 0;
+  padding: 0.5rem 0.1rem;
+  border: 0;
+  border-bottom: 1.5px solid var(--border-input);
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.95rem;
+  font-weight: 500;
+  transition: border-color 0.15s;
+}
+.other-input .underline-input::placeholder {
+  color: var(--disabled-text);
+  font-weight: 400;
+  opacity: 1;
+}
+.other-input .underline-input:focus,
+.other-input .underline-input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--navy);
+  box-shadow: none;
+}
+.other-input .underline-input:focus-visible {
+  border-bottom-width: 2px;
+  padding-bottom: calc(0.5rem - 0.5px);
+}
 
 /* =========================================================
    หน้ายืนยันส่งข้อมูลจับคู่สำเร็จ (Wireframe 565:3254)

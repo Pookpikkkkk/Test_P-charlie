@@ -375,15 +375,15 @@ export function ClientMatching({
 
                 {otherInterestSelected && (
                   <div className="other-input">
-                    <Field label="ธุรกิจที่สนใจ (อื่น ๆ)" required>
-                      <input
-                        value={form.interestedOther}
-                        onChange={(e) => setForm({ ...form, interestedOther: e.target.value })}
-                        placeholder="ระบุธุรกิจที่คุณสนใจ เช่น ร้านกาแฟออนไลน์"
-                        maxLength={80}
-                      />
-                    </Field>
-                    <div className="small">จะแสดงเป็น "{categories.find(isOtherOption)}: {form.interestedOther.trim() || "…"}"</div>
+                    <input
+                      className="underline-input"
+                      type="text"
+                      value={form.interestedOther}
+                      onChange={(e) => setForm({ ...form, interestedOther: e.target.value })}
+                      placeholder="กรอกธุรกิจที่สนใจ"
+                      aria-label="กรอกธุรกิจที่สนใจ"
+                      maxLength={80}
+                    />
                   </div>
                 )}
               </div>
