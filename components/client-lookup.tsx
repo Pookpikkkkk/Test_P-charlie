@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Badge, Card, Empty, Field, statusTone } from "@/components/common";
-import { PaymentEmailPreview } from "@/components/email-preview";
+import { PaymentEmailPreview, type EmailNavPage } from "@/components/email-preview";
 import { IconCopy, IconFileText, IconSearch } from "@/components/icons";
 import { fmtBaht, fmtCountdown, fmtDateTime } from "@/lib/format";
 import { MATCH_STATUS, ORDER_STATUS } from "@/lib/schema";
@@ -480,7 +480,7 @@ export function LookupCenter({
   );
 }
 
-export function EmailInbox({ onNav }: { onNav?: (page: "lookup-order" | "lookup-ticket") => void }) {
+export function EmailInbox({ onNav }: { onNav?: (page: EmailNavPage) => void }) {
   const { state } = useApp();
   return (
     <>

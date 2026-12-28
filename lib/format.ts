@@ -23,6 +23,14 @@ export function fmtThaiLong(ms: number): string {
   return `${date} เวลา ${time} น.`;
 }
 
+/** วัน-เวลาสั้นแบบฟอร์มอีเมล เช่น "26 พ.ย. 2569 | 13:00 น." */
+export function fmtShortDateTime(ms: number): string {
+  const d = new Date(ms);
+  const date = d.toLocaleDateString("th-TH", { year: "numeric", month: "short", day: "numeric" });
+  const time = d.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false });
+  return `${date} | ${time} น.`;
+}
+
 export function fmtCountdown(ms?: number): string {
   if (!ms) return "--:--";
   const diff = Math.max(0, ms - Date.now());

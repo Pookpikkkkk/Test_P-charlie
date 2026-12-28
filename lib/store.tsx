@@ -10,9 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import { createSeedState } from "@/lib/seed";
-import { fmtThaiLong, randomCode } from "@/lib/format";
+import { fmtShortDateTime, fmtThaiLong, randomCode } from "@/lib/format";
 import {
-  EVENT_INFO,
   MATCH_STATUS,
   ORDER_STATUS,
   STATIC_OPTIONS,
@@ -368,8 +367,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             meta: {
               orderNumber: o.orderNumber,
               buyerName: `${o.buyer.firstName} ${o.buyer.lastName}`,
-              eventDate: `${EVENT_INFO.date} | ${EVENT_INFO.time}`,
-              venue: EVENT_INFO.venue,
+              orderDateTime: fmtShortDateTime(o.createdAtMs),
               buyerEmail: o.buyer.email,
               buyerPhone: o.buyer.phone,
               participantCount: o.ticketHolders.length,
@@ -402,8 +400,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             meta: {
               orderNumber: o.orderNumber,
               buyerName: `${o.buyer.firstName} ${o.buyer.lastName}`,
-              eventDate: `${EVENT_INFO.date} | ${EVENT_INFO.time}`,
-              venue: EVENT_INFO.venue,
+              orderDateTime: fmtShortDateTime(o.createdAtMs),
               buyerEmail: o.buyer.email,
               buyerPhone: o.buyer.phone,
               participantCount: o.ticketHolders.length,

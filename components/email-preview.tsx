@@ -2,7 +2,7 @@
 
 import { EVENT_INFO, type PaymentEmailMeta } from "@/lib/schema";
 
-export type EmailNavPage = "lookup-order" | "lookup-ticket";
+export type EmailNavPage = "lookup-order" | "lookup-ticket" | "matching";
 
 /**
  * ตัวอย่างอีเมลแจ้งผลตรวจสอบการชำระเงิน — ผ่าน / ไม่ผ่าน
@@ -73,24 +73,24 @@ export function PaymentEmailPreview({
           </div>
           <div className="email-order-grid">
             <div>
-              <span>วันที่เข้างาน</span>
-              <b>{meta.eventDate}</b>
+              <span>วันที่และเวลาสั่งซื้อ</span>
+              <b>{meta.orderDateTime}</b>
             </div>
             <div>
-              <span>สถานที่</span>
-              <b>{meta.venue}</b>
+              <span>ผู้สั่งซื้อ</span>
+              <b>{meta.buyerName}</b>
             </div>
             <div>
-              <span>อีเมลผู้ซื้อ</span>
+              <span>อีเมลรับแจ้งผล</span>
               <b>{meta.buyerEmail}</b>
             </div>
             <div>
-              <span>เบอร์โทร</span>
+              <span>เบอร์โทรศัพท์</span>
               <b>{meta.buyerPhone}</b>
             </div>
             <div>
-              <span>จำนวนผู้เข้าร่วม</span>
-              <b>{meta.participantCount} คน</b>
+              <span>จำนวนตั๋วเข้างาน</span>
+              <b>{meta.participantCount} รายการ</b>
             </div>
           </div>
         </div>
@@ -136,11 +136,11 @@ export function PaymentEmailPreview({
         <div className="email-actions">
           {passed ? (
             <>
-              <button type="button" className="btn-email btn-email-ok" onClick={() => go("lookup-order")}>
-                ตรวจสอบสถานะการสั่งซื้อ
+              <button type="button" className="btn-email btn-email-ok" onClick={() => go("lookup-ticket")}>
+                ตรวจสอบข้อมูลตั๋วเข้างาน
               </button>
-              <button type="button" className="btn-email btn-email-ok-ghost" onClick={() => go("lookup-ticket")}>
-                ดูรายละเอียดตั๋ว
+              <button type="button" className="btn-email btn-email-ok-ghost" onClick={() => go("matching")}>
+                จับคู่ทางธุรกิจ
               </button>
             </>
           ) : (

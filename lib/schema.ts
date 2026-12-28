@@ -221,8 +221,8 @@ export interface EmailLogRecord {
 export interface PaymentEmailMeta {
   orderNumber: string;
   buyerName: string;
-  eventDate: string; // "6 ธันวาคม 2569 | 18:00 - 22:00 น."
-  venue: string;
+  /** วันที่และเวลาสั่งซื้อ เช่น "26 พ.ย. 2569 | 13:00 น." */
+  orderDateTime: string;
   buyerEmail: string;
   buyerPhone: string;
   participantCount: number;

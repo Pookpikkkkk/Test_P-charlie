@@ -2194,36 +2194,39 @@ tbody tr:hover { background: #fafbfd; }
   color: var(--muted);
   margin: 0 0 0.5rem;
 }
-/* การ์ดรายละเอียดคำสั่งซื้อ */
+/* การ์ดรายละเอียดคำสั่งซื้อ — ตามสเปก Figma (Rectangle 227):
+   พื้น #E7E7E7 · ขอบ 2px #9A9A9A · มุม 15px · ป้าย #757575 น้ำหนัก 400 · ค่าดำน้ำหนัก 600 · คั่นคอลัมน์ด้วยเส้นตั้ง 2px */
 .email-order-card {
-  background: var(--surface-tint);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 1rem 1.15rem;
+  background: #e7e7e7;
+  border: 2px solid #9a9a9a;
+  border-radius: 15px;
+  padding: 1.05rem 1.3rem 1.25rem;
   margin-bottom: 1.3rem;
 }
 .email-order-no {
   display: flex;
   align-items: baseline;
-  gap: 0.6rem;
-  margin-bottom: 0.8rem;
+  gap: 0.7rem;
+  margin-bottom: 0.95rem;
 }
 .email-order-no span {
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: #757575;
 }
 .email-order-no b {
-  font-size: 1.05rem;
+  font-size: 1.35rem; /* เลขคำสั่งซื้อเด่น (สเปก 32px บนเลย์เอาต์ต้นฉบับ) */
+  font-weight: 700;
+  color: #000;
   letter-spacing: 0.02em;
 }
 .email-order-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 0.75rem 0;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .email-order-grid > div {
-  padding: 0 0.9rem;
-  border-left: 1px solid var(--border);
+  padding: 0 0.85rem;
+  border-left: 2px solid #9a9a9a;
   min-width: 0;
 }
 .email-order-grid > div:first-child {
@@ -2232,14 +2235,29 @@ tbody tr:hover { background: #fafbfd; }
 }
 .email-order-grid span {
   display: block;
-  font-size: 0.75rem;
-  color: var(--muted);
-  margin-bottom: 0.25rem;
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: #757575;
+  margin-bottom: 0.4rem;
 }
 .email-order-grid b {
-  font-size: 0.87rem;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #000;
   word-break: break-word;
+}
+@media (max-width: 700px) {
+  .email-order-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 0;
+  }
+  .email-order-grid > div {
+    border-left: 0;
+    padding: 0 0.5rem;
+  }
+  .email-order-grid > div:nth-child(odd) {
+    padding-left: 0;
+  }
 }
 /* ตารางรายการตั๋ว */
 .email-table-wrap {
