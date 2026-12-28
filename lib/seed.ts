@@ -8,9 +8,27 @@ import {
   type OrderRecord,
   type PaymentProofRecord,
 } from "@/lib/schema";
+import { randomCode } from "@/lib/format";
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
+
+/** รหัสสุ่ม 10 ตัวของข้อมูลตัวอย่าง (สุ่มครั้งเดียวต่อการโหลด — คำสั่งซื้อ/หลักฐาน/โปรไฟล์ที่อ้างถึงกันใช้ค่าเดียวกัน)
+ *  ฟอร์แมตเดียวกับ Figma เช่น PCK7M3Q9XR / MFT9H5X6BN */
+const SEED = {
+  order1: randomCode(),
+  order2: randomCode(),
+  order3: randomCode(),
+  order4: randomCode(),
+  order5: randomCode(),
+  order6: randomCode(),
+  ticket2a: randomCode(),
+  ticket2b: randomCode(),
+  ticket2c: randomCode(),
+  ticket3a: randomCode(),
+  ticket4a: randomCode(),
+  ticket4b: randomCode(),
+};
 
 /** ข้อมูลจำลองสำหรับ Prototype (แทนที่ได้เมื่อเชื่อม Firebase จริง) */
 export function createSeedState(): AppState {
@@ -67,7 +85,7 @@ export function createSeedState(): AppState {
   const orders: OrderRecord[] = [
     {
       id: "ord-demo-await",
-      orderNumber: "PC-261206-0001",
+      orderNumber: SEED.order1,
       status: ORDER_STATUS.AWAITING_PAYMENT,
       buyer: { firstName: "สมชาย", lastName: "ใจดี", email: "somchai@example.com", phone: "0811111111" },
       items: [{ packageId: "pkg-premium", packageName: "PREMIUM", quantity: 1, unitPrice: 799 }],
@@ -83,7 +101,7 @@ export function createSeedState(): AppState {
     },
     {
       id: "ord-demo-review-1",
-      orderNumber: "PC-261206-0002",
+      orderNumber: SEED.order2,
       status: ORDER_STATUS.PAYMENT_REVIEW,
       buyer: { firstName: "นารา", lastName: "ศิริวงศ์", email: "nara@example.com", phone: "0822222222" },
       items: [
@@ -103,7 +121,7 @@ export function createSeedState(): AppState {
     },
     {
       id: "ord-demo-review-2",
-      orderNumber: "PC-261206-0003",
+      orderNumber: SEED.order3,
       status: ORDER_STATUS.PAYMENT_REVIEW,
       buyer: { firstName: "อานนท์", lastName: "พัฒนา", email: "anon@example.com", phone: "0855555555" },
       items: [{ packageId: "pkg-standard", packageName: "STANDARD", quantity: 1, unitPrice: 499 }],
@@ -118,12 +136,12 @@ export function createSeedState(): AppState {
     },
     {
       id: "ord-demo-approved",
-      orderNumber: "PC-261206-0004",
+      orderNumber: SEED.order4,
       status: ORDER_STATUS.PAYMENT_APPROVED,
       buyer: { firstName: "วิชัย", lastName: "มงคล", email: "wichai@example.com", phone: "0866666666" },
       items: [{ packageId: "pkg-premium", packageName: "PREMIUM", quantity: 1, unitPrice: 799 }],
       ticketHolders: [
-        { firstName: "วิชัย", lastName: "มงคล", email: "wichai@example.com", phone: "0866666666", graduationYear: 2550, ticketNumber: "PC-261206-0004-001" },
+        { firstName: "วิชัย", lastName: "มงคล", email: "wichai@example.com", phone: "0866666666", graduationYear: 2550, ticketNumber: SEED.ticket4a },
       ],
       totalAmount: 799,
       quotaDeducted: true,
@@ -134,7 +152,7 @@ export function createSeedState(): AppState {
     },
     {
       id: "ord-demo-rejected",
-      orderNumber: "PC-261206-0005",
+      orderNumber: SEED.order5,
       status: ORDER_STATUS.PAYMENT_REJECTED,
       buyer: { firstName: "ศรีสุดา", lastName: "แก้วมณี", email: "sisuda@example.com", phone: "0877777777" },
       items: [{ packageId: "pkg-vip", packageName: "VIP", quantity: 1, unitPrice: 1499 }],
@@ -151,7 +169,7 @@ export function createSeedState(): AppState {
     },
     {
       id: "ord-demo-cancelled",
-      orderNumber: "PC-261205-0099",
+      orderNumber: SEED.order6,
       status: ORDER_STATUS.CANCELLED,
       buyer: { firstName: "ธนา", lastName: "สายทอง", email: "thana@example.com", phone: "0888888888" },
       items: [{ packageId: "pkg-standard", packageName: "STANDARD", quantity: 1, unitPrice: 499 }],
@@ -170,7 +188,7 @@ export function createSeedState(): AppState {
     {
       id: "pf-1",
       orderId: "ord-demo-review-1",
-      orderNumber: "PC-261206-0002",
+      orderNumber: SEED.order2,
       fileName: "slip-nara-3097.jpg",
       mimeType: "image/jpeg",
       sizeBytes: 820_000,
@@ -179,7 +197,7 @@ export function createSeedState(): AppState {
     {
       id: "pf-2",
       orderId: "ord-demo-review-2",
-      orderNumber: "PC-261206-0003",
+      orderNumber: SEED.order3,
       fileName: "slip-anon-499.pdf",
       mimeType: "application/pdf",
       sizeBytes: 310_000,
@@ -188,7 +206,7 @@ export function createSeedState(): AppState {
     {
       id: "pf-3",
       orderId: "ord-demo-approved",
-      orderNumber: "PC-261206-0004",
+      orderNumber: SEED.order4,
       fileName: "slip-wichai-799.png",
       mimeType: "image/png",
       sizeBytes: 540_000,
@@ -198,7 +216,7 @@ export function createSeedState(): AppState {
     {
       id: "pf-4",
       orderId: "ord-demo-rejected",
-      orderNumber: "PC-261206-0005",
+      orderNumber: SEED.order5,
       fileName: "slip-sisuda-blur.jpg",
       mimeType: "image/jpeg",
       sizeBytes: 1_200_000,
@@ -211,7 +229,7 @@ export function createSeedState(): AppState {
   const profiles: BusinessProfileRecord[] = [
     {
       id: "bp-1",
-      ticketNumber: "PC-261206-0004-001",
+      ticketNumber: SEED.ticket4a,
       holderSnapshot: { firstName: "วิชัย", lastName: "มงคล", email: "wichai@example.com", phone: "0866666666" },
       businessName: "มงคลอาหารไทย",
       positionGroup: STATIC_OPTIONS.positions[0],
@@ -224,7 +242,7 @@ export function createSeedState(): AppState {
     },
     {
       id: "bp-2",
-      ticketNumber: "PC-261206-0002-001",
+      ticketNumber: SEED.ticket2a,
       holderSnapshot: { firstName: "นารา", lastName: "ศิริวงศ์", email: "nara@example.com", phone: "0822222222" },
       businessName: "Nara Hospitality",
       positionGroup: STATIC_OPTIONS.positions[1],
@@ -237,7 +255,7 @@ export function createSeedState(): AppState {
     },
     {
       id: "bp-3",
-      ticketNumber: "PC-261206-0002-002",
+      ticketNumber: SEED.ticket2b,
       holderSnapshot: { firstName: "กิตติ", lastName: "เมธา", email: "kitti@example.com", phone: "0833333333" },
       businessName: "Kitti Creative Studio",
       positionGroup: STATIC_OPTIONS.positions[4],
@@ -250,7 +268,7 @@ export function createSeedState(): AppState {
     },
     {
       id: "bp-4",
-      ticketNumber: "PC-261206-0002-003",
+      ticketNumber: SEED.ticket2c,
       holderSnapshot: { firstName: "พิมพ์ชนก", lastName: "รุ่งเรือง", email: "pim@example.com", phone: "0844444444" },
       businessName: "อังเดร เวลเนส",
       positionGroup: STATIC_OPTIONS.positions[2],
@@ -263,7 +281,7 @@ export function createSeedState(): AppState {
     },
     {
       id: "bp-5",
-      ticketNumber: "PC-261206-0003-001",
+      ticketNumber: SEED.ticket3a,
       holderSnapshot: { firstName: "อานนท์", lastName: "พัฒนา", email: "anon@example.com", phone: "0855555555" },
       businessName: "อนันต์Caption",
       positionGroup: STATIC_OPTIONS.positions[3],
@@ -272,13 +290,13 @@ export function createSeedState(): AppState {
       interestedCategories: ["เกษตรและอาหาร"],
       businessNeed: STATIC_OPTIONS.businessNeeds[2],
       matchStatus: MATCH_STATUS.MATCHED,
-      matchedWithTicketNumbers: ["PC-261206-0004-001"],
+      matchedWithTicketNumbers: [SEED.ticket4a],
       submittedAtMs: now - 12 * HOUR,
       matchedAtMs: now - 6 * HOUR,
     },
     {
       id: "bp-6",
-      ticketNumber: "PC-261206-0004-001",
+      ticketNumber: SEED.ticket4a,
       holderSnapshot: { firstName: "วิชัย", lastName: "มงคล", email: "wichai@example.com", phone: "0866666666" },
       businessName: "มงคลอาหารไทย (จับคู่แล้ว)",
       positionGroup: STATIC_OPTIONS.positions[0],
@@ -287,7 +305,7 @@ export function createSeedState(): AppState {
       interestedCategories: ["ค้าปลีกและบริการ"],
       businessNeed: STATIC_OPTIONS.businessNeeds[2],
       matchStatus: MATCH_STATUS.MATCHED,
-      matchedWithTicketNumbers: ["PC-261206-0003-001"],
+      matchedWithTicketNumbers: [SEED.ticket3a],
       submittedAtMs: now - 11 * HOUR,
       matchedAtMs: now - 6 * HOUR,
     },
@@ -295,7 +313,7 @@ export function createSeedState(): AppState {
 
   // ปรับ bp-1 ให้ยังเป็น PENDING (ตัวอย่างเดิมถูกจับคู่ใน bp-6 แต่ใช้ ticket เดียวกันได้ใน demo
   // เพื่อให้หน้าจับคู่มีคิวครบ — แยก ticket Number ให้ bp-1 เป็นใบอื่น)
-  profiles[0].ticketNumber = "PC-261206-0004-002";
+  profiles[0].ticketNumber = SEED.ticket4b;
 
   return {
     event: {

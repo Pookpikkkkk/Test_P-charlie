@@ -19,13 +19,19 @@ export function LookupCenter({
 }) {
   const { state, actions, now } = useApp();
   const [tab, setTab] = useState<"order" | "ticket" | "match">(initialTab);
-  const [orderNo, setOrderNo] = useState("PC-261206-0005");
-  const [orderPhone, setOrderPhone] = useState("0877777777");
+
+  // ตัวอย่าง/ค่าตั้งต้นดึงจากข้อมูลจริงในระบบ (เลขสุ่ม 10 ตัว — เปลี่ยนทุกครั้งที่สุ่มข้อมูลใหม่)
+  const demoRejected = state.orders.find((o) => o.status === ORDER_STATUS.PAYMENT_REJECTED);
+  const demoApproved = state.orders.find((o) => o.status === ORDER_STATUS.PAYMENT_APPROVED);
+  const demoTicket = demoApproved?.ticketHolders[0];
+
+  const [orderNo, setOrderNo] = useState(demoRejected?.orderNumber ?? "");
+  const [orderPhone, setOrderPhone] = useState(demoRejected?.buyer.phone ?? "");
   const [orderResultId, setOrderResultId] = useState<string | null>(null);
   const [orderSearched, setOrderSearched] = useState(false);
 
-  const [ticketNo, setTicketNo] = useState("PC-261206-0004-001");
-  const [holderPhone, setHolderPhone] = useState("0866666666");
+  const [ticketNo, setTicketNo] = useState(demoTicket?.ticketNumber ?? "");
+  const [holderPhone, setHolderPhone] = useState(demoTicket?.phone ?? "");
   const [ticketSearched, setTicketSearched] = useState(false);
 
   const [resubmitFile, setResubmitFile] = useState<File | null>(null);
@@ -108,8 +114,8 @@ export function LookupCenter({
           </div>
           <p className="small">
             กรุณากรอกเบอร์โทรศัพท์ที่ใช้สั่งซื้อเท่านั้น มิฉะนั้นระบบจะไม่แสดงข้อมูล · ตัวอย่าง:{" "}
-            <code>PC-261206-0005</code> / <code>0877777777</code> (ไม่ผ่าน) หรือ{" "}
-            <code>PC-261206-0004</code> / <code>0866666666</code> (สำเร็จ)
+            <code>{demoRejected?.orderNumber ?? "-"}</code> / <code>{demoRejected?.buyer.phone ?? "-"}</code> (ไม่ผ่าน) หรือ{" "}
+            <code>{demoApproved?.orderNumber ?? "-"}</code> / <code>{demoApproved?.buyer.phone ?? "-"}</code> (สำเร็จ)
           </p>
 
           {orderSearched && !orderResult && (
@@ -301,7 +307,7 @@ export function LookupCenter({
                   setTicketNo(e.target.value);
                   setTicketSearched(false);
                 }}
-                placeholder="เช่น PC-261206-0004-001"
+                placeholder={`เช่น ${demoTicket?.ticketNumber ?? "กรอกเลขที่ตั๋ว"}`}
               />
             </Field>
             <Field label="เบอร์โทรศัพท์ของผู้ถือตั๋ว" required>

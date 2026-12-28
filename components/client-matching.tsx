@@ -5,6 +5,7 @@ import { Badge, Card, Field, Stepper, statusTone } from "@/components/common";
 import { IconSearch } from "@/components/icons";
 import {
   MATCH_STATUS,
+  ORDER_STATUS,
   STATIC_OPTIONS,
   type BusinessProfileDoc,
   type BusinessProfileRecord,
@@ -43,6 +44,11 @@ export function ClientMatching({
   const categories = state.masterCategories.isActive
     ? state.masterCategories.options.filter((o) => o.isActive).map((o) => o.label)
     : [];
+
+  // ตัวอย่างเลขตั๋วที่ออกแล้วจากข้อมูลจริง (เลขสุ่ม 10 ตัว — ไม่ hardcode)
+  const demoTicket = state.orders
+    .find((o) => o.status === ORDER_STATUS.PAYMENT_APPROVED)
+    ?.ticketHolders.find((h) => h.ticketNumber);
 
   function verifyTicket(num = ticketNumber, tel = phone) {
     const found = state.orders.flatMap((o) =>
@@ -123,7 +129,7 @@ export function ClientMatching({
                   setTicketNumber(e.target.value);
                   setSearched(false);
                 }}
-                placeholder="เช่น PC-261206-0004-001"
+                placeholder={`เช่น ${demoTicket?.ticketNumber ?? "กรอกเลขที่ตั๋ว"}`}
               />
             </Field>
             <Field label="เบอร์โทรศัพท์ของผู้ถือตั๋ว" required>
@@ -142,7 +148,7 @@ export function ClientMatching({
             </button>
           </div>
           <p className="small">
-            ตัวอย่างเลขตั๋วที่ออกแล้ว: <code>PC-261206-0004-001</code> / เบอร์ <code>0866666666</code>
+            ตัวอย่างเลขตั๋วที่ออกแล้ว: <code>{demoTicket?.ticketNumber ?? "-"}</code> / เบอร์ <code>{demoTicket?.phone ?? "-"}</code>
           </p>
 
           {searched && !holder && (

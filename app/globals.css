@@ -2156,7 +2156,7 @@ tbody tr:hover { background: #fafbfd; }
   margin: 0 0 1.4rem;
 }
 .email-preview-body {
-  max-width: 720px;
+  max-width: 1100px; /* กว้างพอให้การ์ด 5 คอลัมน์ (ป้าย 20px / ค่า 24px) แสดงเต็มตามสเปก */
   margin: 0 auto;
 }
 .email-greet {
@@ -2194,10 +2194,12 @@ tbody tr:hover { background: #fafbfd; }
   color: var(--muted);
   margin: 0 0 0.5rem;
 }
-/* การ์ดรายละเอียดคำสั่งซื้อ — ตามสเปก Figma (Rectangle 227):
-   พื้น #E7E7E7 · ขอบ 2px #9A9A9A · มุม 15px · ป้าย #757575 น้ำหนัก 400 · ค่าดำน้ำหนัก 600 · คั่นคอลัมน์ด้วยเส้นตั้ง 2px */
+/* การ์ดรายละเอียดคำสั่งซื้อ — สเปก Figma (Rectangle 227) + ปรับตามคำสั่ง:
+   พื้นหลังขาวเหมือนพื้นตารางรายการตั๋ว · ขอบ 2px #9A9A9A · มุม 15px
+   ป้าย 20px #757575 น้ำหนัก 400 · ค่า 24px ดำน้ำหนัก 600 · เลขคำสั่งซื้อ 32px หนา 700
+   คั่นคอลัมน์ด้วยเส้นตั้ง 2px #9A9A9A */
 .email-order-card {
-  background: #e7e7e7;
+  background: var(--surface);
   border: 2px solid #9a9a9a;
   border-radius: 15px;
   padding: 1.05rem 1.3rem 1.25rem;
@@ -2210,12 +2212,12 @@ tbody tr:hover { background: #fafbfd; }
   margin-bottom: 0.95rem;
 }
 .email-order-no span {
-  font-size: 0.82rem;
+  font-size: 20px; /* ป้าย "เลขที่คำสั่งซื้อ" */
   font-weight: 400;
   color: #757575;
 }
 .email-order-no b {
-  font-size: 1.35rem; /* เลขคำสั่งซื้อเด่น (สเปก 32px บนเลย์เอาต์ต้นฉบับ) */
+  font-size: 32px; /* #PCK7M3Q9XR */
   font-weight: 700;
   color: #000;
   letter-spacing: 0.02em;
@@ -2235,13 +2237,13 @@ tbody tr:hover { background: #fafbfd; }
 }
 .email-order-grid span {
   display: block;
-  font-size: 0.82rem;
+  font-size: 20px; /* หัวข้อคอลัมน์ */
   font-weight: 400;
   color: #757575;
   margin-bottom: 0.4rem;
 }
 .email-order-grid b {
-  font-size: 1rem;
+  font-size: 24px; /* ค่าในช่อง */
   font-weight: 600;
   color: #000;
   word-break: break-word;
