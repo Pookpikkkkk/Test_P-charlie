@@ -11,9 +11,24 @@ import {
   type BusinessProfileRecord,
   type TicketHolder,
 } from "@/lib/schema";
+import { fmtDateTime } from "@/lib/format";
 import { useApp } from "@/lib/store";
 
 const MATCH_STEPS = ["ตรวจสอบข้อมูล", "กรอกข้อมูลธุรกิจ", "ส่งข้อมูล"];
+
+/** ตัวเลือก "อื่น ๆ" ใน Master data (ข้อความแก้ไขได้ — จับแบบผ่อนคลาย) */
+const isOtherOption = (label: string) => label.replace(/\s+/g, "").startsWith("อื่น");
+
+/** แถวข้อมูลในหน้ายืนยัน — ช่องที่ไม่ได้กรอกแสดง "ไม่ได้ระบุ" */
+function FactRow({ label, value }: { label: string; value?: string }) {
+  const filled = Boolean(value && value.trim());
+  return (
+    <div className="fact-row">
+      <dt>{label}</dt>
+      <dd className={filled ? "" : "empty"}>{filled ? value : "ไม่ได้ระบุ"}</dd>
+    </div>
+  );
+}
 
 export function ClientMatching({
   prefill,
@@ -37,6 +52,7 @@ export function ClientMatching({
     website: "",
     bio: "",
     interestedCategories: [] as string[],
+    interestedOther: "",
     businessNeed: "",
   });
   const [submittedProfile, setSubmittedProfile] = useState<BusinessProfileRecord | null>(null);
@@ -44,6 +60,9 @@ export function ClientMatching({
   const categories = state.masterCategories.isActive
     ? state.masterCategories.options.filter((o) => o.isActive).map((o) => o.label)
     : [];
+
+  /** เลือก "อื่น ๆ" อยู่หรือไม่ → แสดงช่องกรอกธุรกิจที่สนใจ */
+  const otherInterestSelected = form.interestedCategories.some(isOtherOption);
 
   // ตัวอย่างเลขตั๋วที่ออกแล้วจากข้อมูลจริง (เลขสุ่ม 10 ตัว — ไม่ hardcode)
   const demoTicket = state.orders
@@ -87,6 +106,10 @@ export function ClientMatching({
       setError("กรุณาเลือกประเภทธุรกิจและความต้องการทางธุรกิจ (*)");
       return;
     }
+    if (otherInterestSelected && !form.interestedOther.trim()) {
+      setError('กรุณาระบุ "ธุรกิจที่สนใจ" ในช่องอื่น ๆ เนื่องจากคุณเลือกตัวเลือกอื่น ๆ ไว้ (*)');
+      return;
+    }
     const created = actions.submitBusinessProfile({
       ticketNumber: holder!.ticketNumber!,
       lineId: form.lineId.trim() || undefined,
@@ -97,7 +120,9 @@ export function ClientMatching({
       companySize: form.companySize as BusinessProfileDoc["companySize"],
       website: form.website.trim() || undefined,
       bio: form.bio.trim() || undefined,
-      interestedCategories: form.interestedCategories,
+      interestedCategories: form.interestedCategories.map((c) =>
+        isOtherOption(c) && form.interestedOther.trim() ? `${c}: ${form.interestedOther.trim()}` : c,
+      ),
       businessNeed: form.businessNeed as BusinessProfileDoc["businessNeed"],
     });
     setSubmittedProfile(created);
@@ -105,7 +130,27 @@ export function ClientMatching({
     setStep(2);
   }
 
-  const dash = (v?: string) => (v && v.trim() ? v : "ไม่ได้ระบุ");
+  /** รีเซ็ตทุกอย่างกลับไปหน้าตรวจสอบตั๋ว */
+  function resetForm() {
+    setStep(0);
+    setSearched(false);
+    setHolder(null);
+    setSubmittedProfile(null);
+    setError(null);
+    setForm({
+      lineId: "",
+      otherContact: "",
+      businessName: "",
+      positionGroup: "",
+      businessCategory: "",
+      companySize: "",
+      website: "",
+      bio: "",
+      interestedCategories: [],
+      interestedOther: "",
+      businessNeed: "",
+    });
+  }
 
   return (
     <>
@@ -319,6 +364,20 @@ export function ClientMatching({
                     </label>
                   ))}
                 </div>
+
+                {otherInterestSelected && (
+                  <div className="other-input">
+                    <Field label="ธุรกิจที่สนใจ (อื่น ๆ)" required>
+                      <input
+                        value={form.interestedOther}
+                        onChange={(e) => setForm({ ...form, interestedOther: e.target.value })}
+                        placeholder="ระบุธุรกิจที่คุณสนใจ เช่น ร้านกาแฟออนไลน์"
+                        maxLength={80}
+                      />
+                    </Field>
+                    <div className="small">จะแสดงเป็น "{categories.find(isOtherOption)}: {form.interestedOther.trim() || "…"}"</div>
+                  </div>
+                )}
               </div>
 
               <div className="divider" />
@@ -356,62 +415,118 @@ export function ClientMatching({
         </>
       )}
 
-      {/* ---------------- Step 3: ส่งข้อมูลสำเร็จ ---------------- */}
+      {/* ---------------- Step 3: ส่งข้อมูลสำเร็จ (Wireframe 565:3254) ---------------- */}
       {step === 2 && submittedProfile && (
-        <Card>
-          <div className="card-head">
-            <div>
-              <h2 style={{ marginBottom: "0.2rem" }}>ส่งข้อมูลจับคู่ทางธุรกิจสำเร็จ</h2>
-              <p className="muted" style={{ marginBottom: 0 }}>
-                ข้อมูลจะถูกส่งให้ผู้ดูแลระบบพิจารณา และไม่สามารถแก้ไขได้อีก
-              </p>
+        <>
+          <div className="success-hero">
+            <div className="success-check" aria-hidden="true">✓</div>
+            <div className="success-hero-text">
+              <p className="success-kicker">BUSINESS MATCHING</p>
+              <h1>ส่งข้อมูลจับคู่ทางธุรกิจสำเร็จ</h1>
+              <p>ข้อมูลธุรกิจของคุณถูกส่งเข้าคิวเพื่อรอผู้ดูแลระบบยืนยันการจับคู่เป็นที่เรียบร้อย</p>
             </div>
-            <Badge tone={statusTone(submittedProfile.matchStatus)}>{submittedProfile.matchStatus}</Badge>
+            <div className="success-hero-meta">
+              <span className="success-status">
+                <Badge tone={statusTone(submittedProfile.matchStatus)}>{submittedProfile.matchStatus}</Badge>
+              </span>
+              <span className="success-time">ส่งข้อมูลเมื่อ {fmtDateTime(submittedProfile.submittedAtMs)}</span>
+            </div>
           </div>
 
-          <div className="summary-inset" style={{ maxWidth: "none", margin: "0.85rem 0 1.1rem" }}>
-            <div className="summary-inset-row"><span>เลขที่ตั๋ว</span><b>{submittedProfile.ticketNumber}</b></div>
-            <div className="summary-inset-row"><span>ชื่อ–นามสกุล</span><b>{submittedProfile.holderSnapshot.firstName} {submittedProfile.holderSnapshot.lastName}</b></div>
-            <div className="summary-inset-row"><span>Email</span><b>{submittedProfile.holderSnapshot.email}</b></div>
-            <div className="summary-inset-row"><span>เบอร์โทร</span><b>{submittedProfile.holderSnapshot.phone}</b></div>
-            <div className="summary-inset-row"><span>ชื่อธุรกิจ / แบรนด์</span><b>{dash(submittedProfile.businessName)}</b></div>
-            <div className="summary-inset-row"><span>ตำแหน่งและบทบาท</span><b>{dash(submittedProfile.positionGroup)}</b></div>
-            <div className="summary-inset-row"><span>ประเภทธุรกิจ</span><b>{dash(submittedProfile.businessCategory)}</b></div>
-            <div className="summary-inset-row"><span>ขนาดบริษัท</span><b>{dash(submittedProfile.companySize)}</b></div>
-            <div className="summary-inset-row"><span>ธุรกิจที่สนใจ</span><b>{submittedProfile.interestedCategories.length ? submittedProfile.interestedCategories.join(", ") : "ไม่ได้ระบุ"}</b></div>
-            <div className="summary-inset-row"><span>ความต้องการทางธุรกิจ</span><b>{dash(submittedProfile.businessNeed)}</b></div>
-          </div>
+          <div className="success-grid">
+            <div className="success-main">
+              <div className="section-card">
+                <div className="section-card-head">ผู้ถือตั๋ว</div>
+                <div className="section-card-body">
+                  <dl className="fact-list">
+                    <FactRow label="เลขที่ตั๋ว" value={submittedProfile.ticketNumber} />
+                    <FactRow
+                      label="ชื่อ - นามสกุล"
+                      value={`${submittedProfile.holderSnapshot.firstName} ${submittedProfile.holderSnapshot.lastName}`}
+                    />
+                    <FactRow label="Email" value={submittedProfile.holderSnapshot.email} />
+                    <FactRow label="เบอร์โทรศัพท์" value={submittedProfile.holderSnapshot.phone} />
+                  </dl>
+                </div>
+              </div>
 
-          <div className="notice info">
-            ระบบจะส่งอีเมลแจ้งผลการจับคู่หลังผู้ดูแลระบบยืนยันการจับคู่แล้วเท่านั้น
-          </div>
+              <div className="section-card">
+                <div className="section-card-head">ข้อมูลธุรกิจที่ส่ง</div>
+                <div className="section-card-body">
+                  <dl className="fact-list">
+                    <FactRow label="ชื่อธุรกิจ / แบรนด์" value={submittedProfile.businessName} />
+                    <FactRow label="ตำแหน่ง / บทบาท" value={submittedProfile.positionGroup} />
+                    <FactRow label="ประเภทธุรกิจ" value={submittedProfile.businessCategory} />
+                    <FactRow label="ขนาดบริษัท" value={submittedProfile.companySize} />
+                    <FactRow label="ลิงก์เว็บไซต์หรือเพจธุรกิจ" value={submittedProfile.website} />
+                    <FactRow label="Line ID" value={submittedProfile.lineId} />
+                    <FactRow label="ช่องทางการติดต่ออื่น" value={submittedProfile.otherContact} />
+                    <FactRow label="แนะนำธุรกิจโดยย่อ" value={submittedProfile.bio} />
+                  </dl>
+                </div>
+              </div>
 
-          <div className="actions-row">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => {
-                setStep(0);
-                setSearched(false);
-                setHolder(null);
-                setForm({
-                  lineId: "",
-                  otherContact: "",
-                  businessName: "",
-                  positionGroup: "",
-                  businessCategory: "",
-                  companySize: "",
-                  website: "",
-                  bio: "",
-                  interestedCategories: [],
-                  businessNeed: "",
-                });
-              }}
-            >
-              ตรวจสอบตั๋วใบอื่น
-            </button>
+              <div className="section-card">
+                <div className="section-card-head">ความสนใจทางธุรกิจ</div>
+                <div className="section-card-body">
+                  <dl className="fact-list">
+                    <FactRow
+                      label="ธุรกิจที่สนใจ"
+                      value={submittedProfile.interestedCategories.join(" · ")}
+                    />
+                    <FactRow label="ความต้องการทางธุรกิจ" value={submittedProfile.businessNeed} />
+                  </dl>
+                </div>
+              </div>
+            </div>
+
+            <div className="success-side">
+              <div className="section-card">
+                <div className="section-card-head">สถานะการจับคู่</div>
+                <div className="section-card-body">
+                  <div className="status-block">
+                    <span className="status-dot" aria-hidden="true" />
+                    <div>
+                      <b>{submittedProfile.matchStatus}</b>
+                      <span className="small">อยู่ระหว่างรอผู้ดูแลระบบยืนยันผลการจับคู่</span>
+                    </div>
+                  </div>
+                  <div className="notice info" style={{ marginTop: "0.9rem", marginBottom: 0 }}>
+                    ระบบจะส่งอีเมลแจ้งผลการจับคู่พร้อมรายละเอียดคู่ธุรกิจ หลังผู้ดูแลระบบยืนยันการจับคู่แล้วเท่านั้น
+                  </div>
+                </div>
+              </div>
+
+              <div className="section-card">
+                <div className="section-card-head">ขั้นตอนถัดไป</div>
+                <div className="section-card-body">
+                  <ol className="next-steps">
+                    <li>
+                      <b>ผู้ดูแลตรวจข้อมูล</b>
+                      <span>ตรวจสอบโปรไฟล์และจัดคู่ให้เหมาะสมกับความสนใจของคุณ</span>
+                    </li>
+                    <li>
+                      <b>ระบบจับคู่</b>
+                      <span>ใช้เกณฑ์ธุรกิจที่สนใจร่วมกับความต้องการทางธุรกิจ</span>
+                    </li>
+                    <li>
+                      <b>รับอีเมลแจ้งผล</b>
+                      <span>แสดงรายละเอียดคู่ธุรกิจและวันที่ยืนยันการจับคู่</span>
+                    </li>
+                  </ol>
+                </div>
+              </div>
+
+              <div className="notice warn">ข้อมูลที่ส่งไปแล้วไม่สามารถแก้ไขได้อีก</div>
+
+              <div className="success-actions">
+                <button type="button" className="btn btn-primary" onClick={resetForm}>
+                  ตรวจสอบตั๋วใบอื่น
+                </button>
+              </div>
+            </div>
           </div>
-        </Card>
+        </>
       )}
       {submittedProfile?.matchStatus === MATCH_STATUS.MATCHED && (
         <Card title="ผลการจับคู่">
