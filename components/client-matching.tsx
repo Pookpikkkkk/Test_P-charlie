@@ -109,7 +109,8 @@ export function ClientMatching({
 
   return (
     <>
-      <Stepper steps={MATCH_STEPS} current={step} />
+      {/* Stepper แสดงเฉพาะขั้นตอนถัดไป — หน้าตรวจสอบเลขที่ตั๋ว/เบอร์โทร (step 0) ยังไม่แสดงเส้น Step Indicator */}
+      {step > 0 && <Stepper steps={MATCH_STEPS} current={step} />}
 
       {/* ---------------- Step 1: ตรวจสอบข้อมูลตั๋ว ---------------- */}
       {step === 0 && (

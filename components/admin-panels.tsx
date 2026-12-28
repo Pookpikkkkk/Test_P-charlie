@@ -898,6 +898,16 @@ const EMPTY_PKG: NewPackageInput = {
   saleStatus: "เปิดขาย",
 };
 
+/** สถานะการขายที่แสดงในตาราง (ไม่ใช่ Toggle) — ตามเงื่อนไข:
+ *  1) ปิดใช้งาน saleStatus → "ปิดการขาย"
+ *  2) เปิดขายและยังมีตั๋วคงเหลือ → "เปิดขาย"
+ *  3) ตั๋วจำหน่ายหมดแล้ว → "ปิดการขาย" */
+function saleStatusLabel(p: PackageRecord): "เปิดขาย" | "ปิดการขาย" {
+  if (p.saleStatus !== "เปิดขาย") return "ปิดการขาย";
+  if (p.totalTickets - p.soldCount <= 0) return "ปิดการขาย";
+  return "เปิดขาย";
+}
+
 export function AdminPackages() {
   const { state, actions } = useApp();
   const [modal, setModal] = useState<{ mode: "add" } | { mode: "view" | "edit"; pkg: PackageRecord } | null>(null);
@@ -986,12 +996,9 @@ export function AdminPackages() {
                   <td style={{ textAlign: "right" }}>{p.soldCount}</td>
                   <td style={{ textAlign: "right" }}><b>{p.totalTickets - p.soldCount}</b></td>
                   <td>
-                    <Toggle
-                      checked={p.saleStatus === "เปิดขาย"}
-                      onChange={() => actions.togglePackageSaleStatus(p.id)}
-                      label={`สลับสถานะการขายของ ${p.name}`}
-                      text={p.saleStatus}
-                    />
+                    <Badge tone={saleStatusLabel(p) === "เปิดขาย" ? "ok" : "neutral"}>
+                      {saleStatusLabel(p)}
+                    </Badge>
                   </td>
                   <td>
                     <Toggle
@@ -1031,7 +1038,7 @@ export function AdminPackages() {
       </div>
 
       <p className="small" style={{ marginTop: "0.75rem" }}>
-        ใช้สวิตช์ (Toggle) เพื่อเปิด/ปิดสถานะการขายและการใช้งานทันที · แพ็กเกจที่เปิดใช้งานอยู่ดูได้อย่างเดียว ต้องปิดใช้งานก่อนจึงแก้ไขได้ · ตั้งแพ็กเกจแนะนำได้ 1 แพ็กเกจ
+        คอลัมน์ "สถานะการขาย" แสดงสถานะตามเงื่อนไข (ไม่ใช่ Toggle): ปิดใช้งาน → ปิดการขาย · เปิดขายและยังมีตั๋วคงเหลือ → เปิดขาย · จำหน่ายหมดแล้ว → ปิดการขาย · สลับการใช้งานด้วยสวิตช์ในคอลัมน์ "การใช้งาน" · แพ็กเกจที่เปิดใช้งานอยู่ดูได้อย่างเดียว ต้องปิดใช้งานก่อนจึงแก้ไขได้ · ตั้งแพ็กเกจแนะนำได้ 1 แพ็กเกจ
       </p>
 
       {modal && (
@@ -1053,7 +1060,7 @@ export function AdminPackages() {
                 <div><span>จำนวนตั๋วทั้งหมด</span><b>{modal.pkg.totalTickets}</b></div>
                 <div><span>จำนวนที่ขายได้</span><b>{modal.pkg.soldCount}</b></div>
                 <div><span>คงเหลือ</span><b>{modal.pkg.totalTickets - modal.pkg.soldCount}</b></div>
-                <div><span>สถานะการขาย</span><b>{modal.pkg.saleStatus}</b></div>
+                <div><span>สถานะการขาย</span><b>{saleStatusLabel(modal.pkg)}</b></div>
                 <div><span>แพ็กเกจแนะนำ</span><b>{modal.pkg.isRecommended ? "ใช่" : "ไม่ใช่"}</b></div>
                 <div><span>การใช้งาน</span><b>{modal.pkg.isActive ? "เปิดใช้งาน (แสดงหน้า Client)" : "ปิดใช้งาน"}</b></div>
               </div>
