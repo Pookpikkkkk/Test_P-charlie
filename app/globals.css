@@ -2156,7 +2156,7 @@ tbody tr:hover { background: #fafbfd; }
   margin: 0 0 1.4rem;
 }
 .email-preview-body {
-  max-width: 720px;
+  max-width: 1000px; /* ขยายพื้นที่เนื้อหาอีเมลผลตรวจชำระเงิน */
   margin: 0 auto;
 }
 .email-greet {
