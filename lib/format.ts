@@ -25,3 +25,16 @@ export function fmtCountdown(ms?: number): string {
 }
 
 export const ALL_YEARS_BE = Array.from({ length: 130 }, (_, i) => 2569 - i); // 2569 → 2440
+
+/** ชุดอักษรสำหรับสุ่มรหัส — ตัดตัวสับสน 0/O/1/I/L ออก อ่านง่ายเวลาอ่านออกเสียง */
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+/** สุ่มรหัสฐาน32 ยาว 10 ตัว (เช่น PCK7M3Q9XR, MFT9H5X6BN)
+ *  ใช้เป็นเลขที่คำสั่งซื้อและเลขที่ตั๋วเข้างาน */
+export function randomCode(len = 10): string {
+  let out = "";
+  for (let i = 0; i < len; i++) {
+    out += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  }
+  return out;
+}

@@ -341,6 +341,16 @@ export function ClientBooking({
   }
 
   function confirmOrder() {
+    // ข้อมูลแก้ไขได้ในหน้ายืนยัน → ตรวจซ้ำก่อนสร้างคำสั่งซื้อ
+    if (completedHolders !== holders.length) {
+      const nextOpen = { ...openGroups };
+      holderGroups.forEach((g) => {
+        if (g.rows.some(({ row }) => !isHolderDone(row))) nextOpen[g.packageId] = true;
+      });
+      setOpenGroups(nextOpen);
+      setError("กรุณากรอกข้อมูลผู้ถือตั๋วให้ครบทุกช่องที่มีเครื่องหมาย *");
+      return;
+    }
     if (!buyerComplete) {
       setError("กรุณากรอกข้อมูลผู้สั่งซื้อ/ผู้ติดต่อให้ครบทุกช่อง *");
       return;

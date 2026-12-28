@@ -15,6 +15,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { getDb } from "@/lib/firebase";
+import { randomCode } from "@/lib/format";
 import {
   COLLECTIONS,
   MATCH_STATUS,
@@ -159,10 +160,14 @@ export async function approvePayment(orderId: string): Promise<string[]> {
       throw new Error("คำสั่งซื้อไม่อยู่ในสถานะรอตรวจสอบหลักฐาน");
     }
 
-    const holders = order.ticketHolders.map((h, i) => ({
-      ...h,
-      ticketNumber: `${order.orderNumber}-${String(i + 1).padStart(3, "0")}`,
-    }));
+    // เลขที่ตั๋วสุ่ม 10 ตัว (เช่น MFT9H5X6BN) — ไม่ซ้ำกันภายในคำสั่งซื้อนี้
+    const used = new Set<string>();
+    const holders = order.ticketHolders.map((h) => {
+      let code = randomCode();
+      while (used.has(code)) code = randomCode();
+      used.add(code);
+      return { ...h, ticketNumber: code };
+    });
     tx.update(orderRef, {
       status: ORDER_STATUS.PAYMENT_APPROVED,
       ticketHolders: holders,

@@ -12,6 +12,7 @@ const plexThai = IBM_Plex_Sans_Thai({
 export const metadata: Metadata = {
   title: "P'Charlie — Montfort Alumni Business Networking",
   description: "ระบบจองตั๋วเข้างาน & จับคู่ทางธุรกิจ",
+  icons: { icon: "/favicon.png" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

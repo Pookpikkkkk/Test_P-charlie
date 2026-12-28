@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { createSeedState } from "@/lib/seed";
+import { randomCode } from "@/lib/format";
 import {
   MATCH_STATUS,
   ORDER_STATUS,
@@ -217,7 +218,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         mutate((s) => {
           s.seq += 1;
           created.id = `ord-${s.seq}`;
-          created.orderNumber = `PC-261206-${String(s.seq).padStart(4, "0")}`;
+          // เลขที่คำสั่งซื้อสุ่ม 10 ตัว (ไม่ซ้ำกับคำสั่งซื้อเดิม)
+          let code = randomCode();
+          while (s.orders.some((o) => o.orderNumber === code)) code = randomCode();
+          created.orderNumber = code;
           created.items = input.items.map((i) => {
             const pkg = s.packages.find((p) => p.id === i.packageId)!;
             return { packageId: pkg.id, packageName: pkg.name, quantity: i.quantity, unitPrice: pkg.pricePerTicket };
@@ -306,10 +310,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         mutate((s) => {
           const o = s.orders.find((x) => x.id === orderId);
           if (!o || o.status !== ORDER_STATUS.PAYMENT_REVIEW) return;
-          o.ticketHolders = o.ticketHolders.map((h, i) => ({
-            ...h,
-            ticketNumber: `${o.orderNumber}-${String(i + 1).padStart(3, "0")}`,
-          }));
+          // เลขที่ตั๋วสุ่ม 10 ตัว — ไม่ซ้ำกับตั๋วใบอื่นในระบบ
+          const used = new Set(
+            s.orders.flatMap((x) => x.ticketHolders.map((t) => t.ticketNumber).filter((t): t is string => Boolean(t))),
+          );
+          o.ticketHolders = o.ticketHolders.map((h) => {
+            let code = randomCode();
+            while (used.has(code)) code = randomCode();
+            used.add(code);
+            return { ...h, ticketNumber: code };
+          });
           o.status = ORDER_STATUS.PAYMENT_APPROVED;
           o.approvedAtMs = Date.now();
           o.updatedAtMs = Date.now();
