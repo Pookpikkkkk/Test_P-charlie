@@ -2317,36 +2317,38 @@ tbody tr:hover { background: #fafbfd; }
   flex-wrap: wrap;
 }
 .btn-email {
-  border: 0;
+  border: 1.5px solid var(--primary);
   border-radius: var(--radius-pill);
   padding: 0.65rem 1.5rem;
   font: inherit;
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
-.btn-email-ok {
-  background: var(--ok-text);
-  color: #fff;
-}
-.btn-email-ok:hover {
-  background: #155330;
-}
+/* ปุ่มอีเมลผ่าน (ตรวจสอบข้อมูลตั๋วเข้างาน / จับคู่ทางธุรกิจ):
+   เริ่มพื้นขาว + ขอบ/ตัวอักษรน้ำเงิน → hover เปลี่ยนเป็นพื้นน้ำเงิน ตัวอักษรขาว */
+.btn-email-ok,
 .btn-email-ok-ghost {
   background: var(--surface);
-  color: var(--ok-text);
-  border: 1.5px solid var(--ok-text);
+  color: var(--primary);
 }
+.btn-email-ok:hover,
 .btn-email-ok-ghost:hover {
-  background: var(--ok-bg);
-}
-.btn-email-primary {
   background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+/* ปุ่มอัปโหลดหลักฐานการชำระเงิน (อีเมลไม่ผ่าน) — สีแดงปฏิเสธ */
+.btn-email-primary {
+  background: var(--danger);
+  border-color: var(--danger);
   color: #fff;
 }
 .btn-email-primary:hover {
-  background: var(--primary-hover);
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+  color: #fff;
 }
 .email-auto-notice {
   text-align: center;
