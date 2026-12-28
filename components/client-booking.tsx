@@ -88,14 +88,12 @@ function PromptPayQrSvg() {
 
 function TicketShapeCard({
   isRecommended,
-  isVip,
   selected,
   topContent,
   stubContent,
   badge,
 }: {
   isRecommended: boolean;
-  isVip: boolean;
   selected: boolean;
   topContent: ReactNode;
   stubContent: ReactNode;
@@ -103,10 +101,10 @@ function TicketShapeCard({
 }) {
   return (
     <div
-      className={`ticket-shadow-wrap ${isRecommended ? "recommended" : ""} ${selected ? "selected" : ""} ${isVip && !isRecommended ? "tier-vip" : ""}`}
+      className={`ticket-shadow-wrap ${isRecommended ? "recommended" : ""} ${selected ? "selected" : ""}`}
     >
       <article
-        className={`ticket-card ${isRecommended ? "recommended" : ""} ${isVip && !isRecommended ? "tier-vip" : ""}`}
+        className={`ticket-card ${isRecommended ? "recommended" : ""}`}
       >
         {badge}
 
@@ -459,24 +457,17 @@ export function ClientBooking({
           <Empty>ยังไม่มีแพ็กเกจที่เปิดขาย</Empty>
         ) : (
           <div className="pkg-grid">
-            {visiblePackages.map((p, idx) => {
+            {visiblePackages.map((p) => {
               const qty = selection[p.id] ?? 0;
               const remaining = p.totalTickets - p.soldCount;
-              const isVip = p.name.toUpperCase().includes("VIP");
-              const ticketCode = `MC-${String(idx + 1).padStart(2, "0")}-${p.name.slice(0, 3).toUpperCase()}`;
               return (
                 <TicketShapeCard
                   key={p.id}
                   isRecommended={p.isRecommended}
-                  isVip={isVip && !p.isRecommended}
                   selected={qty > 0}
                   badge={p.isRecommended ? <span className="ticket-rec-badge">แนะนำ</span> : undefined}
                   topContent={
                     <>
-                      <div className="ticket-admit-row">
-                        <span>ADMIT ONE</span>
-                        <span>{ticketCode}</span>
-                      </div>
                       <div className="ticket-name-row">
                         <span className="ticket-dot"><IconTicket size={15} /></span>
                         <h3>{p.name}</h3>

@@ -203,9 +203,13 @@ pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; }
   color: #fff;
 }
 .header-nav button.active {
-  background: rgba(255, 255, 255, 0.18);
+  background: transparent;
   color: #fff;
-  box-shadow: inset 0 -2px 0 var(--primary);
+  /* แสดงเป็นเส้นใต้เมนูที่เลือกเท่านั้น */
+  text-decoration: underline;
+  text-decoration-color: var(--primary);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
 }
 .header-nav .nav-muted {
   color: rgba(255, 255, 255, 0.72);
@@ -323,7 +327,7 @@ pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; }
 }
 .footer-rich {
   padding: 0;
-  border-top: 3px solid var(--primary);
+  border-top: 3px solid #b31b1b; /* เส้นแดงตกแต่งขอบบนฟุตเตอร์ (accent เล็กน้อย) */
   background: var(--navy-deep);
   color: rgba(255, 255, 255, 0.9);
   font-size: 0.92rem;
@@ -361,6 +365,8 @@ pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; }
   font-size: 15px;
   font-weight: 700;
   margin: 0 0 0.75rem;
+  padding-left: 0.55rem;
+  border-left: 3px solid #b31b1b; /* แถบแดงเล็ก ๆ หน้าหัวข้อคอลัมน์ */
 }
 .footer-col button,
 .footer-col a {
@@ -832,9 +838,6 @@ input[type="checkbox"], input[type="radio"] {
   filter: drop-shadow(0 0 1px #9AA3B5) drop-shadow(0 6px 12px rgba(28, 42, 78, 0.1));
   transition: transform 0.18s ease, filter 0.18s ease;
 }
-.ticket-shadow-wrap.tier-vip {
-  filter: drop-shadow(0 0 1px #d6c398) drop-shadow(0 6px 12px rgba(28, 42, 78, 0.1));
-}
 .ticket-shadow-wrap:hover {
   transform: translateY(-4px);
   filter: drop-shadow(0 0 1px #9AA3B5) drop-shadow(0 14px 28px rgba(22, 43, 82, 0.16)) drop-shadow(0 2px 6px rgba(15, 23, 42, 0.08));
@@ -879,11 +882,6 @@ input[type="checkbox"], input[type="radio"] {
   color: #fff;
   opacity: 0.09;
 }
-.ticket-card.tier-vip .ticket-watermark {
-  color: #9a6b11;
-  opacity: 0.1;
-}
-
 .ticket-rec-badge {
   position: absolute;
   top: 1px;
@@ -924,11 +922,6 @@ input[type="checkbox"], input[type="radio"] {
   background: repeating-linear-gradient(55deg, rgba(255, 255, 255, 0.045) 0 6px, rgba(255, 255, 255, 0) 6px 16px),
     linear-gradient(170deg, #244682, #132547);
 }
-.ticket-card.tier-vip .ticket-body {
-  background: repeating-linear-gradient(55deg, rgba(161, 120, 32, 0.05) 0 6px, rgba(161, 120, 32, 0) 6px 16px),
-    linear-gradient(170deg, #fffdf7, #f6efe0);
-}
-
 /* Subtle inner printed border frame above the tear line */
 .ticket-body::after {
   content: "";
@@ -941,10 +934,6 @@ input[type="checkbox"], input[type="radio"] {
 .ticket-card.recommended .ticket-body::after {
   border-color: rgba(255, 255, 255, 0.2);
 }
-.ticket-card.tier-vip .ticket-body::after {
-  border-color: rgba(161, 120, 32, 0.26);
-}
-
 /* Content sits above the watermark, both stay inside the mask */
 .ticket-body-inner {
   position: relative;
@@ -952,24 +941,6 @@ input[type="checkbox"], input[type="radio"] {
   flex: 1;
   display: flex;
   flex-direction: column;
-}
-
-.ticket-admit-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--muted);
-  opacity: 0.78;
-  margin-bottom: 0.45rem;
-}
-.ticket-card.recommended .ticket-admit-row {
-  color: rgba(255, 255, 255, 0.78);
-}
-.ticket-card.tier-vip .ticket-admit-row {
-  color: #7c5812;
 }
 
 .ticket-name-row {
@@ -992,10 +963,6 @@ input[type="checkbox"], input[type="radio"] {
   background: #fff;
   color: var(--navy-deep);
 }
-.ticket-card.tier-vip .ticket-dot {
-  background: #8a5d11;
-  color: #fff;
-}
 .ticket-name-row h3 {
   margin: 0;
   font-size: 23px;
@@ -1012,9 +979,6 @@ input[type="checkbox"], input[type="radio"] {
 }
 .ticket-card.recommended .ticket-price {
   color: #fff;
-}
-.ticket-card.tier-vip .ticket-price {
-  color: #4f3509;
 }
 .ticket-price small {
   font-size: 0.46em;
@@ -1033,10 +997,6 @@ input[type="checkbox"], input[type="radio"] {
 .ticket-card.recommended .ticket-divider {
   background: rgba(255, 255, 255, 0.22);
 }
-.ticket-card.tier-vip .ticket-divider {
-  background: rgba(138, 93, 17, 0.2);
-}
-
 .ticket-benefits-label {
   font-size: 0.84rem;
   font-weight: 700;
@@ -1088,10 +1048,6 @@ input[type="checkbox"], input[type="radio"] {
 .ticket-card.recommended .ticket-stub {
   background: linear-gradient(170deg, #162b53, #0d1c37);
 }
-.ticket-card.tier-vip .ticket-stub {
-  background: #eadfc5;
-}
-
 /* เส้นประเชื่อมรอยเว้าสองฝั่ง */
 .ticket-stub::before {
   content: "";
@@ -1104,10 +1060,6 @@ input[type="checkbox"], input[type="radio"] {
 .ticket-card.recommended .ticket-stub::before {
   border-top-color: rgba(255, 255, 255, 0.5);
 }
-.ticket-card.tier-vip .ticket-stub::before {
-  border-top-color: rgba(138, 93, 17, 0.4);
-}
-
 .ticket-stub-meta {
   width: 100%;
   display: flex;
@@ -1120,9 +1072,6 @@ input[type="checkbox"], input[type="radio"] {
 }
 .ticket-card.recommended .ticket-stub-meta {
   color: rgba(255, 255, 255, 0.62);
-}
-.ticket-card.tier-vip .ticket-stub-meta {
-  color: rgba(79, 53, 9, 0.62);
 }
 .ticket-barcode {
   display: inline-flex;
@@ -1158,14 +1107,6 @@ input[type="checkbox"], input[type="radio"] {
 .ticket-card.recommended .ticket-stub .btn-stub:hover {
   background: var(--primary-hover);
 }
-.ticket-card.tier-vip .ticket-stub .btn-stub {
-  background: #5b3f0c;
-  color: #fff;
-}
-.ticket-card.tier-vip .ticket-stub .btn-stub:hover {
-  background: #422d08;
-}
-
 .qty-control-stub {
   width: 100%;
   display: flex;
