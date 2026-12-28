@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Badge, Card, Field, Stepper, statusTone } from "@/components/common";
 import { IconSearch } from "@/components/icons";
 import {
@@ -359,33 +359,35 @@ export function ClientMatching({
                 <div className="small">ต้องเลือกอย่างน้อย 1 หมวด · สูงสุด 3 หมวด · เลือกแล้ว {form.interestedCategories.length}/3</div>
                 <div className="chip-grid">
                   {categories.map((c) => (
-                    <label
-                      key={c}
-                      className={`chip ${form.interestedCategories.includes(c) ? "selected" : ""}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={form.interestedCategories.includes(c)}
-                        onChange={() => toggleInterest(c)}
-                      />
-                      {c}
-                    </label>
+                    <Fragment key={c}>
+                      <label
+                        className={`chip ${form.interestedCategories.includes(c) ? "selected" : ""}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={form.interestedCategories.includes(c)}
+                          onChange={() => toggleInterest(c)}
+                        />
+                        {c}
+                      </label>
+
+                      {/* ช่องกรอกใต้แถวตัวเลือก "อื่น ๆ" — แสดงเฉพาะเมื่อเลือก "อื่น ๆ" เท่านั้น */}
+                      {isOtherOption(c) && otherInterestSelected && (
+                        <div className="other-input">
+                          <input
+                            className="underline-input"
+                            type="text"
+                            value={form.interestedOther}
+                            onChange={(e) => setForm({ ...form, interestedOther: e.target.value })}
+                            placeholder="กรอกธุรกิจที่สนใจ"
+                            aria-label="กรอกธุรกิจที่สนใจ"
+                            maxLength={80}
+                          />
+                        </div>
+                      )}
+                    </Fragment>
                   ))}
                 </div>
-
-                {otherInterestSelected && (
-                  <div className="other-input">
-                    <input
-                      className="underline-input"
-                      type="text"
-                      value={form.interestedOther}
-                      onChange={(e) => setForm({ ...form, interestedOther: e.target.value })}
-                      placeholder="กรอกธุรกิจที่สนใจ"
-                      aria-label="กรอกธุรกิจที่สนใจ"
-                      maxLength={80}
-                    />
-                  </div>
-                )}
               </div>
 
               <div className="divider" />

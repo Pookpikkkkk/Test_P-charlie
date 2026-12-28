@@ -1682,23 +1682,26 @@ input[type="checkbox"], input[type="radio"] {
    "อื่น ๆ" → ช่องกรอกธุรกิจที่สนใจ (Underline input — แสดงเฉพาะเมื่อเลือกอื่น ๆ)
    ========================================================= */
 .other-input {
-  margin: -0.3rem 0 1.05rem;
-  max-width: 460px;
+  flex: 1 1 100%;
+  width: 100%;
+  margin: 0.1rem 0 0.25rem;
 }
 .other-input .underline-input {
   width: 100%;
   min-height: 0;
-  padding: 0.5rem 0.1rem;
+  padding: 0.45rem 0.1rem;
   border: 0;
   border-bottom: 1.5px solid var(--border-input);
   border-radius: 0;
   background: transparent;
   font-size: 0.95rem;
   font-weight: 500;
+  color: var(--text);
   transition: border-color 0.15s;
 }
 .other-input .underline-input::placeholder {
   color: var(--disabled-text);
+  font-size: 0.9rem;
   font-weight: 400;
   opacity: 1;
 }
@@ -1710,7 +1713,7 @@ input[type="checkbox"], input[type="radio"] {
 }
 .other-input .underline-input:focus-visible {
   border-bottom-width: 2px;
-  padding-bottom: calc(0.5rem - 0.5px);
+  padding-bottom: calc(0.45rem - 0.5px);
 }
 
 /* =========================================================
