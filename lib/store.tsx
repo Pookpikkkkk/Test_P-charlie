@@ -10,8 +10,9 @@ import {
   type ReactNode,
 } from "react";
 import { createSeedState } from "@/lib/seed";
-import { randomCode } from "@/lib/format";
+import { fmtThaiLong, randomCode } from "@/lib/format";
 import {
+  EVENT_INFO,
   MATCH_STATUS,
   ORDER_STATUS,
   STATIC_OPTIONS,
@@ -21,11 +22,42 @@ import {
   type EmailLogRecord,
   type OrderRecord,
   type PackageRecord,
+  type PaymentEmailMeta,
   type PaymentProofRecord,
   type TicketHolder,
 } from "@/lib/schema";
 
 const STORAGE_KEY = "pcharlie-prototype-state-v1";
+
+/** จับคู่ผู้ถือตั๋วกับแพ็กเกจตามลำดับ items ของคำสั่งซื้อ → แถวตารางอีเมลผลตรวจ */
+function buildEmailHolders(o: OrderRecord): PaymentEmailMeta["holders"] {
+  const rows: PaymentEmailMeta["holders"] = [];
+  let idx = 0;
+  for (const it of o.items) {
+    for (let n = 0; n < it.quantity && idx < o.ticketHolders.length; n++, idx++) {
+      const h = o.ticketHolders[idx];
+      rows.push({
+        ticketNumber: h.ticketNumber,
+        name: `${h.firstName} ${h.lastName}`,
+        email: h.email,
+        packageName: it.packageName,
+        price: it.unitPrice,
+      });
+    }
+  }
+  // เผื่อผู้ถือตั๋วที่เกินจำนวน items (กันตารางขาด)
+  for (; idx < o.ticketHolders.length; idx++) {
+    const h = o.ticketHolders[idx];
+    rows.push({
+      ticketNumber: h.ticketNumber,
+      name: `${h.firstName} ${h.lastName}`,
+      email: h.email,
+      packageName: "—",
+      price: 0,
+    });
+  }
+  return rows;
+}
 
 function loadState(): AppState {
   if (typeof window === "undefined") return createSeedState();
@@ -333,6 +365,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             to: [o.buyer.email],
             subject: `แจ้งผลตรวจสอบหลักฐานการชำระเงินผ่าน — คำสั่งซื้อ ${o.orderNumber}`,
             body: `เรียน ${o.buyer.firstName} ${o.buyer.lastName}\n\nผลการตรวจสอบหลักฐานการชำระเงินคำสั่งซื้อ ${o.orderNumber} ผ่านแล้ว\nยอดชำระทั้งหมด: ${o.totalAmount.toLocaleString("th-TH")} บาท\n\nเลขที่ตั๋วเข้างานและรายละเอียดตั๋วแต่ละใบ:\n${ticketList}\n\nนำเลขที่ตั๋วไปตรวจสอบข้อมูลตั๋วและใช้งาน Business Matching ได้`,
+            meta: {
+              orderNumber: o.orderNumber,
+              buyerName: `${o.buyer.firstName} ${o.buyer.lastName}`,
+              eventDate: `${EVENT_INFO.date} | ${EVENT_INFO.time}`,
+              venue: EVENT_INFO.venue,
+              buyerEmail: o.buyer.email,
+              buyerPhone: o.buyer.phone,
+              participantCount: o.ticketHolders.length,
+              totalAmount: o.totalAmount,
+              reviewedAtText: fmtThaiLong(Date.now()),
+              holders: buildEmailHolders(o),
+            },
           });
         }),
 
@@ -355,6 +399,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             to: [o.buyer.email],
             subject: `แจ้งผลตรวจสอบหลักฐานการชำระเงินไม่ผ่าน — คำสั่งซื้อ ${o.orderNumber}`,
             body: `เรียน ${o.buyer.firstName} ${o.buyer.lastName}\n\nผลการตรวจสอบหลักฐานการชำระเงินคำสั่งซื้อ ${o.orderNumber} ไม่ผ่าน\nเหตุผล: ${reason}\nยอดชำระทั้งหมด: ${o.totalAmount.toLocaleString("th-TH")} บาท\n\n(ไม่แสดงเลขที่ตั๋วและรายละเอียดตั๋วแต่ละใบ)\nคุณสามารถอัปโหลดหลักฐานการชำระเงินอีกครั้งได้ภายใน 48 ชั่วโมง มิฉะนั้นคำสั่งซื้อจะถูกเปลี่ยนเป็น "ยกเลิกคำสั่งซื้อ" ทันที`,
+            meta: {
+              orderNumber: o.orderNumber,
+              buyerName: `${o.buyer.firstName} ${o.buyer.lastName}`,
+              eventDate: `${EVENT_INFO.date} | ${EVENT_INFO.time}`,
+              venue: EVENT_INFO.venue,
+              buyerEmail: o.buyer.email,
+              buyerPhone: o.buyer.phone,
+              participantCount: o.ticketHolders.length,
+              totalAmount: o.totalAmount,
+              reviewedAtText: fmtThaiLong(Date.now()),
+              reason,
+              resubmitDeadlineText: o.resubmitDeadlineAtMs ? fmtThaiLong(o.resubmitDeadlineAtMs) : undefined,
+              // ฝั่งไม่ผ่าน: ไม่แนบเลขที่ตั่วตามกฏ Q31a
+              holders: buildEmailHolders(o).map(({ ticketNumber: _t, ...rest }) => rest),
+            },
           });
         }),
 

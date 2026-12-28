@@ -196,7 +196,7 @@ function Shell() {
                 }}
               />
             )}
-            {clientPage === "email" && <EmailInbox />}
+            {clientPage === "email" && <EmailInbox onNav={(page) => goClient(page)} />}
           </>
         ) : state.adminLoggedIn ? (
           <>
@@ -216,7 +216,15 @@ function Shell() {
             )}
             {adminPage === "ticket-history" && <AdminTicketHistory />}
             {adminPage === "master" && <AdminMasterData />}
-            {adminPage === "email" && <EmailInbox />}
+            {adminPage === "email" && (
+              <EmailInbox
+                onNav={(page) => {
+                  // ปุ่มในอีเมลพาไปหน้า client ที่เกี่ยวข้อง
+                  setRole("client");
+                  goClient(page);
+                }}
+              />
+            )}
           </>
         ) : (
           <AdminLogin />

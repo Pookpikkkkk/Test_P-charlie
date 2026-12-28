@@ -213,6 +213,33 @@ export interface EmailLogRecord {
   subject: string;
   body: string;
   sentAtMs: number;
+  /** ข้อมูลสำหรับแสดงตัวอย่างอีเมลผลตรวจชำระเงินตามดีไซน์ (Figma 435:5851) */
+  meta?: PaymentEmailMeta;
+}
+
+/** โครงข้อมูลอีเมลแจ้งผลตรวจสอบการชำระเงิน — ผ่าน/ไม่ผ่านใช้ร่วมกัน (reason/resubmit = ฝั่งไม่ผ่าน) */
+export interface PaymentEmailMeta {
+  orderNumber: string;
+  buyerName: string;
+  eventDate: string; // "6 ธันวาคม 2569 | 18:00 - 22:00 น."
+  venue: string;
+  buyerEmail: string;
+  buyerPhone: string;
+  participantCount: number;
+  totalAmount: number;
+  /** วันเวลาที่แอดมินตรวจเสร็จ (ใช้ในย่อหน้าแจ้งผล) */
+  reviewedAtText: string;
+  /** เหตุผลที่ไม่ผ่าน (1 ใน 4 ข้อ) — เฉพาะอีเมลไม่ผ่าน */
+  reason?: string;
+  /** กำหนดส่งหลักฐานใหม่ 48 ชม. — เฉพาะอีเมลไม่ผ่าน */
+  resubmitDeadlineText?: string;
+  holders: Array<{
+    ticketNumber?: string; // ไม่ฝังในอีเมลไม่ผ่าน
+    name: string;
+    email: string;
+    packageName: string;
+    price: number;
+  }>;
 }
 
 export interface AppState {

@@ -2115,6 +2115,227 @@ tbody tr:hover { background: #fafbfd; }
   line-height: 1.65;
 }
 
+/* =========================================================
+   Email preview — อีเมลแจ้งผลตรวจชำระเงิน (Figma 435:5851)
+   ผ่าน = ธีมเขียวสำเร็จ · ไม่ผ่าน = กล่องเหตุผลแดง + ปุ่มน้ำเงิน
+   ========================================================= */
+.email-preview {
+  margin-top: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 2rem 2.25rem 1.75rem;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+.email-preview-logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+.email-preview-logo img {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-tint);
+}
+.email-preview-title {
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin: 0 0 0.35rem;
+}
+.email-preview.is-pass .email-preview-title {
+  color: var(--ok-text); /* ธีมเขียวสำเร็จ */
+}
+.email-preview-sub {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0 0 1.4rem;
+}
+.email-preview-body {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.email-greet {
+  font-weight: 700;
+  margin: 0 0 0.6rem;
+}
+.email-lead {
+  margin: 0 0 1.15rem;
+  line-height: 1.8;
+  font-size: 0.88rem;
+  text-indent: 1.6em;
+}
+/* กล่องแดง: เหตุผลที่ไม่ผ่าน */
+.email-reason {
+  background: var(--err-bg);
+  border: 1px solid #f2cbc9;
+  border-left: 4px solid var(--danger);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem 1rem;
+  margin: 0 0 1.3rem;
+}
+.email-reason h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.95rem;
+  color: var(--danger);
+}
+.email-reason p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--err-text);
+}
+.email-section-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 0 0 0.5rem;
+}
+/* การ์ดรายละเอียดคำสั่งซื้อ */
+.email-order-card {
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.15rem;
+  margin-bottom: 1.3rem;
+}
+.email-order-no {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+.email-order-no span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.email-order-no b {
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+.email-order-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem 0;
+}
+.email-order-grid > div {
+  padding: 0 0.9rem;
+  border-left: 1px solid var(--border);
+  min-width: 0;
+}
+.email-order-grid > div:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.email-order-grid span {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+.email-order-grid b {
+  font-size: 0.87rem;
+  font-weight: 700;
+  word-break: break-word;
+}
+/* ตารางรายการตั๋ว */
+.email-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 1.3rem;
+}
+.email-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+.email-table th {
+  background: var(--navy-soft);
+  color: var(--navy);
+  text-align: left;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.6rem 0.85rem;
+  white-space: nowrap;
+}
+.email-table td {
+  padding: 0.6rem 0.85rem;
+  border-top: 1px solid var(--border);
+}
+.email-table tbody tr:nth-child(even) {
+  background: var(--surface-tint);
+}
+.email-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.email-table tfoot td {
+  background: var(--navy-soft);
+  border-top: 2px solid var(--border);
+}
+.email-table-note {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.email-table-total {
+  text-align: right;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+.email-table-total b {
+  font-size: 1rem;
+}
+/* ปุ่มในอีเมล */
+.email-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.btn-email {
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 0.65rem 1.5rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.btn-email-ok {
+  background: var(--ok-text);
+  color: #fff;
+}
+.btn-email-ok:hover {
+  background: #155330;
+}
+.btn-email-ok-ghost {
+  background: var(--surface);
+  color: var(--ok-text);
+  border: 1.5px solid var(--ok-text);
+}
+.btn-email-ok-ghost:hover {
+  background: var(--ok-bg);
+}
+.btn-email-primary {
+  background: var(--primary);
+  color: #fff;
+}
+.btn-email-primary:hover {
+  background: var(--primary-hover);
+}
+.email-auto-notice {
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin: 1.1rem 0 0;
+}
+
 /* Legacy helpers kept safe */
 .tabs { display: flex; gap: 0.45rem; overflow-x: auto; margin-bottom: 1.1rem; }
 .tabs button {

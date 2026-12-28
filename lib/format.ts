@@ -15,6 +15,14 @@ export function fmtBaht(n: number): string {
   return `${n.toLocaleString("th-TH")} บาท`;
 }
 
+/** วัน-เวลาแบบเต็มภาษาไทย พ.ศ. เช่น "26 ธันวาคม 2569 เวลา 14:00 น." (ใช้ในอีเมลผลตรวจ) */
+export function fmtThaiLong(ms: number): string {
+  const d = new Date(ms);
+  const date = d.toLocaleDateString("th-TH", { year: "numeric", month: "long", day: "numeric" });
+  const time = d.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false });
+  return `${date} เวลา ${time} น.`;
+}
+
 export function fmtCountdown(ms?: number): string {
   if (!ms) return "--:--";
   const diff = Math.max(0, ms - Date.now());

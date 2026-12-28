@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Badge, Card, Empty, Field, statusTone } from "@/components/common";
+import { PaymentEmailPreview } from "@/components/email-preview";
 import { IconCopy, IconFileText, IconSearch } from "@/components/icons";
 import { fmtBaht, fmtCountdown, fmtDateTime } from "@/lib/format";
 import { MATCH_STATUS, ORDER_STATUS } from "@/lib/schema";
@@ -479,7 +480,7 @@ export function LookupCenter({
   );
 }
 
-export function EmailInbox() {
+export function EmailInbox({ onNav }: { onNav?: (page: "lookup-order" | "lookup-ticket") => void }) {
   const { state } = useApp();
   return (
     <>
@@ -503,7 +504,15 @@ export function EmailInbox() {
             </div>
             <div><b>ถึง:</b> {m.to.join(", ")}</div>
             <div><b>เรื่อง:</b> {m.subject}</div>
-            <pre className="email-body">{m.body}</pre>
+            {m.meta ? (
+              <PaymentEmailPreview
+                meta={m.meta}
+                passed={m.type === "ชำระเงินสำเร็จ"}
+                onNav={onNav}
+              />
+            ) : (
+              <pre className="email-body">{m.body}</pre>
+            )}
           </div>
         ))
       )}
