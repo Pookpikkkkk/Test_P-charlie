@@ -27,7 +27,8 @@ import {
 } from "@/lib/schema";
 
 // v2: เลขคำสั่งซื้อ/เลขตั๋วเปลี่ยนเป็นรหัสสุ่ม 10 ตัว → force โหลด seed ชุดใหม่
-const STORAGE_KEY = "pcharlie-prototype-state-v2";
+// v3: รูปหลักฐานการชำระเงินตัวอย่างชี้ไปที่ /slip-demo.png → force โหลด seed ชุดใหม่
+const STORAGE_KEY = "pcharlie-prototype-state-v3";
 
 /** จับคู่ผู้ถือตั๋วกับแพ็กเกจตามลำดับ items ของคำสั่งซื้อ → แถวตารางอีเมลผลตรวจ */
 function buildEmailHolders(o: OrderRecord): PaymentEmailMeta["holders"] {

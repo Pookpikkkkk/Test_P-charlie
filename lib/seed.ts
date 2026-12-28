@@ -192,6 +192,7 @@ export function createSeedState(): AppState {
       fileName: "slip-nara-3097.jpg",
       mimeType: "image/jpeg",
       sizeBytes: 820_000,
+      previewUrl: "/slip-demo.png",
       uploadedAtMs: now - 70 * MIN,
     },
     {
@@ -210,6 +211,7 @@ export function createSeedState(): AppState {
       fileName: "slip-wichai-799.png",
       mimeType: "image/png",
       sizeBytes: 540_000,
+      previewUrl: "/slip-demo.png",
       uploadedAtMs: now - 4 * HOUR,
       reviewResult: "อนุมัติ",
     },
@@ -220,6 +222,7 @@ export function createSeedState(): AppState {
       fileName: "slip-sisuda-blur.jpg",
       mimeType: "image/jpeg",
       sizeBytes: 1_200_000,
+      previewUrl: "/slip-demo.png",
       uploadedAtMs: now - 5 * HOUR,
       reviewResult: "ปฏิเสธ",
       reviewReason: STATIC_OPTIONS.rejectionReasons[1],
