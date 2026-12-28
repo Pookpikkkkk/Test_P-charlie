@@ -161,7 +161,6 @@ pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; }
   font-size: 16px;
   letter-spacing: 0.02em;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
-  border: 2px solid var(--primary);
   flex: none;
   overflow: hidden;
 }
