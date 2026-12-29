@@ -181,7 +181,7 @@ pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; }
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
-  height: 112px; /* ความสูง Navbar ตาม wireframe */
+  height: 64px; /* กะทัดรัดเพื่อให้เห็นเนื้อหาได้มากขึ้น */
   background: var(--surface);
   color: var(--navy);
   border-bottom: 1px solid var(--border);
@@ -193,11 +193,11 @@ pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; }
   height: 100%;
   min-height: 0;
   margin: 0 auto;
-  padding: 0 24px 0 100px;
+  padding: 0 24px 0 40px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 28px;
+  gap: 20px;
 }
 
 @media (max-width: 1360px) {
