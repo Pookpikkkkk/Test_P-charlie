@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { Badge, Card, Empty, Field, Modal, Toggle, statusTone } from "@/components/common";
-import { IconCheck, IconEye, IconFileText, IconPlus, IconShield, IconX } from "@/components/icons";
+import { IconCheck, IconEye, IconFileText, IconPlus, IconShield, IconTrash, IconX } from "@/components/icons";
 import { fmtBaht, fmtDateTime } from "@/lib/format";
 import {
   MATCH_STATUS,
   ORDER_STATUS,
+  formatInterestLabel,
   type BusinessProfileRecord,
   type OrderRecord,
   type PackageRecord,
@@ -85,6 +86,7 @@ export function AdminProofReview({
 }) {
   const { state, actions } = useApp();
   const [rejectTarget, setRejectTarget] = useState<OrderRecord | null>(null);
+  const [approveTarget, setApproveTarget] = useState<OrderRecord | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
@@ -164,7 +166,7 @@ export function AdminProofReview({
             <aside className="queue-col">
               <div className="queue-col-label">คิวรอตรวจสอบ ({queue.length})</div>
               <div className="queue-list-scroll">
-                {queue.slice(0, 5).map((o) => {
+                {queue.map((o) => {
                   const isActive = active?.id === o.id;
                   return (
                     <button
@@ -324,7 +326,7 @@ export function AdminProofReview({
                 <IconX size={16} />
                 ปฏิเสธการชำระเงิน
               </button>
-              <button type="button" className="btn btn-primary" onClick={() => approve(active)}>
+              <button type="button" className="btn btn-primary" onClick={() => setApproveTarget(active)}>
                 <IconCheck size={16} />
                 อนุมัติการชำระเงิน
               </button>
@@ -355,7 +357,44 @@ export function AdminProofReview({
               ยกเลิก
             </button>
             <button type="button" className="btn btn-danger" onClick={confirmReject}>
+              <IconX size={16} />
               ยืนยันปฏิเสธ
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {approveTarget && (
+        <Modal
+          title={`อนุมัติการชำระเงิน — ${approveTarget.orderNumber}`}
+          onClose={() => setApproveTarget(null)}
+        >
+          <p className="muted" style={{ marginTop: 0 }}>
+            ตรวจสอบยอดเงินและหลักฐานก่อนอนุมัติ (ผลที่ยืนยันแล้วไม่สามารถเปลี่ยนแปลงได้)
+          </p>
+          <div className="detail-grid">
+            <div><span>เลขที่คำสั่งซื้อ</span><b>{approveTarget.orderNumber}</b></div>
+            <div><span>ผู้สั่งซื้อ</span><b>{approveTarget.buyer.firstName} {approveTarget.buyer.lastName}</b></div>
+            <div><span>ยอดชำระเงิน</span><b>{fmtBaht(approveTarget.totalAmount)}</b></div>
+            <div><span>จำนวนตั๋วที่จะออก</span><b>{approveTarget.ticketHolders.length} ใบ</b></div>
+          </div>
+          <div className="notice info">
+            เมื่อยืนยันอนุมัติ ระบบจะออกเลขที่ตั๋วเข้างานและส่งอีเมลแจ้งผลไปยัง {approveTarget.buyer.email} ทันที
+          </div>
+          <div className="actions-row">
+            <button type="button" className="btn btn-ghost" onClick={() => setApproveTarget(null)}>
+              ยกเลิก
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                approve(approveTarget);
+                setApproveTarget(null);
+              }}
+            >
+              <IconCheck size={16} />
+              ยืนยันอนุมัติ
             </button>
           </div>
         </Modal>
@@ -411,6 +450,7 @@ export function AdminMatching({ onGoHistory }: { onGoHistory: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmMatchOpen, setConfirmMatchOpen] = useState(false);
 
   const queue = useMemo(
     () =>
@@ -612,7 +652,7 @@ export function AdminMatching({ onGoHistory }: { onGoHistory: () => void }) {
                       <h3 style={{ marginBottom: "0.4rem" }}>ธุรกิจที่สนใจ</h3>
                       {active.interestedCategories.length > 0 ? (
                         active.interestedCategories.map((c) => (
-                          <span key={c} className="match-chip primary">{c}</span>
+                          <span key={c} className="match-chip primary">{formatInterestLabel(c, active.interestedOther)}</span>
                         ))
                       ) : (
                         <span className="small">ไม่ได้ระบุ</span>
@@ -681,7 +721,7 @@ export function AdminMatching({ onGoHistory }: { onGoHistory: () => void }) {
                                   <b>{c.holderSnapshot.firstName} {c.holderSnapshot.lastName}</b>
                                   <div className="small">{c.ticketNumber} · {dash(c.businessName)}</div>
                                   <div style={{ marginTop: "0.15rem" }}>
-                                    <Badge tone={andMatch ? "ok" : "info"}>
+                                    <Badge tone={andMatch ? "navy" : "info"}>
                                       {andMatch ? "ตรงทั้ง 2 เงื่อนไข (AND)" : "ตรงอย่างใดอย่างหนึ่ง (OR)"}
                                     </Badge>
                                   </div>
@@ -702,7 +742,7 @@ export function AdminMatching({ onGoHistory }: { onGoHistory: () => void }) {
                                         active.interestedCategories.includes(cat);
                                       return (
                                         <span key={cat} className={`match-chip ${hit ? "hit" : ""}`}>
-                                          {cat}
+                                          {formatInterestLabel(cat, c.interestedOther)}
                                         </span>
                                       );
                                     })
@@ -739,7 +779,10 @@ export function AdminMatching({ onGoHistory }: { onGoHistory: () => void }) {
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={confirm}
+                onClick={() => {
+                  setError(null);
+                  setConfirmMatchOpen(true);
+                }}
                 disabled={picked.length === 0}
               >
                 ยืนยันการจับคู่และไปบัญชีถัดไป
@@ -747,6 +790,56 @@ export function AdminMatching({ onGoHistory }: { onGoHistory: () => void }) {
             </div>
           )}
         </>
+      )}
+
+      {confirmMatchOpen && active && (
+        <Modal
+          title="ยืนยันการจับคู่ทางธุรกิจ"
+          onClose={() => setConfirmMatchOpen(false)}
+        >
+          <p className="muted" style={{ marginTop: 0 }}>
+            ตรวจสอบรายชื่อก่อนยืนยัน (เมื่อยืนยันแล้วจะไม่สามารถเปลี่ยนผลการจับคู่ได้ และระบบจะส่งอีเมลแจ้งทั้ง 2 ฝ่ายทันที)
+          </p>
+          <dl className="fact-list">
+            <div className="fact-row">
+              <dt>ผู้ขอจับคู่</dt>
+              <dd>{active.ticketNumber} — {active.holderSnapshot.firstName} {active.holderSnapshot.lastName}</dd>
+            </div>
+            <div className="fact-row">
+              <dt>จำนวนบัญชีที่เลือก</dt>
+              <dd>{picked.length} บัญชี</dd>
+            </div>
+            <div className="fact-row">
+              <dt>คู่ที่จับคู่ (เลขที่ตั๋ว)</dt>
+              <dd>
+                {picked
+                  .map((id) => state.businessProfiles.find((p) => p.id === id)?.ticketNumber)
+                  .filter(Boolean)
+                  .join(", ")}
+              </dd>
+            </div>
+          </dl>
+          {picked.length === 0 && (
+            <p className="alert err" role="alert">กรุณาเลือกบัญชีที่ต้องการจับคู่ 1–3 บัญชีก่อนยืนยัน</p>
+          )}
+          <div className="actions-row">
+            <button type="button" className="btn btn-ghost" onClick={() => setConfirmMatchOpen(false)}>
+              ยกเลิก
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={picked.length === 0}
+              onClick={() => {
+                confirm();
+                setConfirmMatchOpen(false);
+              }}
+            >
+              <IconCheck size={16} />
+              ยืนยันการจับคู่
+            </button>
+          </div>
+        </Modal>
       )}
     </>
   );
@@ -812,7 +905,7 @@ export function AdminMatchHistory({ onGoQueue }: { onGoQueue?: () => void }) {
           ))}
         </select>
         {(query || category) && (
-          <button type="button" className="btn btn-sm btn-ghost" onClick={() => { setQuery(""); setCategory(""); }}>
+          <button type="button" className="btn btn-link" onClick={() => { setQuery(""); setCategory(""); }}>
             ล้างตัวกรอง
           </button>
         )}
@@ -874,7 +967,7 @@ export function AdminMatchHistory({ onGoQueue }: { onGoQueue?: () => void }) {
                         );
                       })}
                     </ul>
-                    <Badge tone="ok">{MATCH_STATUS.MATCHED} (เปลี่ยนผลไม่ได้)</Badge>
+                    <div><Badge tone="ok">{MATCH_STATUS.MATCHED}</Badge> <span className="small">(เปลี่ยนผลไม่ได้)</span></div>
                   </div>
                 )}
               </div>
@@ -1022,7 +1115,7 @@ export function AdminPackages() {
                       {!p.isActive && (
                         <button
                           type="button"
-                          className="btn btn-sm btn-primary"
+                          className="btn btn-sm btn-ghost"
                           onClick={() => openEdit(p)}
                         >
                           แก้ไข
@@ -1079,7 +1172,7 @@ export function AdminPackages() {
                 >
                   คัดลอกสิทธิ์ทั้งหมดไปใช้ในแพ็กเกจใหม่
                 </button>
-                <button type="button" className="btn btn-primary" onClick={() => setModal(null)}>
+                <button type="button" className="btn btn-ghost" onClick={() => setModal(null)}>
                   ปิด
                 </button>
               </div>
@@ -1149,11 +1242,12 @@ export function AdminPackages() {
                   {form.benefits.length > 2 && (
                     <button
                       type="button"
-                      className="icon-btn"
+                      className="btn btn-sm btn-danger-outline"
                       onClick={() => setForm((f) => ({ ...f, benefits: f.benefits.filter((_, i) => i !== idx) }))}
                       aria-label="ลบสิทธิ์"
                     >
-                      <IconX size={16} />
+                      <IconTrash size={14} />
+                      ลบ
                     </button>
                   )}
                 </div>

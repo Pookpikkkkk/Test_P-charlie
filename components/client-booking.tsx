@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Badge, Card, Empty, Field, OrderSummaryCard, Stepper } from "@/components/common";
+import { Badge, Card, Empty, Field, OrderSummaryCard, Stepper, statusTone } from "@/components/common";
 import {
   IconCalendar,
   IconCheck,
@@ -480,7 +480,11 @@ export function ClientBooking({
                       <ul className="ticket-benefits">
                         {p.benefits.map((b, i) => (
                           <li key={i} style={{ fontWeight: b.bold ? 700 : 400 }}>
-                            <IconCheck size={16} />
+                            {b.bold ? (
+                              <span className="benefit-star" aria-hidden="true">★</span>
+                            ) : (
+                              <IconCheck size={16} />
+                            )}
                             <span>{b.text}</span>
                           </li>
                         ))}
@@ -556,7 +560,7 @@ export function ClientBooking({
      ========================================================= */
   return (
     <>
-      <Stepper steps={BOOKING_STEPS} current={step} startNumber={1} />
+      <Stepper steps={BOOKING_STEPS.slice(1)} current={step - 1} startNumber={2} />
 
       {/* ---------------- Step 2: กรอกข้อมูลผู้ถือตั๋ว (427:791) ---------------- */}
       {step === 1 && (
@@ -576,7 +580,7 @@ export function ClientBooking({
               <div style={{ width: `${progress}%` }} />
             </div>
             <div className="progress-label">
-              กรอกแล้ว {completedHolders} คน จาก {holders.length} คน ({progress}%)
+              ความคืบหน้าการกรอกข้อมูลผู้ถือตั๋ว {completedHolders}/{holders.length} ใบ ({progress}%)
             </div>
           </div>
 
@@ -653,7 +657,7 @@ export function ClientBooking({
                           <div className="holder-inner" key={row.key}>
                             <div className="holder-inner-head">
                               <span>ข้อมูลผู้ถือตั๋วคนที่ {index + 1}</span>
-                              {isHolderDone(row) && <Badge tone="ok">✓ ครบแล้ว</Badge>}
+                              {isHolderDone(row) && <Badge tone="ok">ครบแล้ว</Badge>}
                             </div>
                             <div className="form-grid">
                               <Field label="ชื่อ" required>
@@ -867,7 +871,7 @@ export function ClientBooking({
           {submitted ? (
             <Card>
               <div style={{ textAlign: "center", padding: "1.25rem 0.5rem" }}>
-                <Badge tone="info">{liveOrder.status}</Badge>
+                <Badge tone={statusTone(liveOrder.status)}>{liveOrder.status}</Badge>
                 <h2 style={{ marginTop: "0.75rem" }}>ยืนยันการส่งหลักฐานเพื่อให้ผู้ดูแลระบบตรวจสอบ</h2>
                 <p className="muted" style={{ fontSize: "1.05rem" }}>
                   เลขที่คำสั่งซื้อ: <b style={{ color: "var(--navy-deep)" }}>{liveOrder.orderNumber}</b>
@@ -880,7 +884,7 @@ export function ClientBooking({
                 <div className="actions-row" style={{ justifyContent: "center" }}>
                   <button
                     type="button"
-                    className="btn btn-ghost"
+                    className="btn btn-link"
                     onClick={() => copyText(liveOrder.orderNumber, "order")}
                   >
                     <IconCopy size={16} />
@@ -894,7 +898,7 @@ export function ClientBooking({
             </Card>
           ) : cancelled ? (
             <Card title="คำสั่งซื้อถูกยกเลิก">
-              <Badge tone="err">{ORDER_STATUS.CANCELLED}</Badge>
+              <Badge tone="neutral">{ORDER_STATUS.CANCELLED}</Badge>
               <p style={{ marginTop: "0.75rem" }}>
                 หมดกำหนดเวลาชำระเงิน ผู้ใช้งานไม่สามารถทำรายการใด ๆ ได้ทั้งสิ้น กรุณาทำรายการสั่งซื้อใหม่
               </p>
@@ -909,7 +913,11 @@ export function ClientBooking({
                   เลขคำสั่งซื้อ <b>#{liveOrder.orderNumber}</b>
                 </div>
                 <div className={`countdown-pill ${urgent || expired ? "danger" : ""}`} aria-live="polite">
-                  <IconClock size={18} />
+                  {urgent || expired ? (
+                    <span aria-hidden="true" style={{ fontSize: "1.2rem", lineHeight: 1 }}>⏱</span>
+                  ) : (
+                    <IconClock size={18} />
+                  )}
                   <span>เวลาที่เหลือในการชำระเงิน</span>
                   <span className="countdown-num">{expired ? "00:00" : fmtCountdown(deadlineMs)}</span>
                 </div>
@@ -966,7 +974,7 @@ export function ClientBooking({
                         </div>
                         <button
                           type="button"
-                          className="btn btn-sm btn-navy"
+                          className="btn btn-sm btn-ghost"
                           onClick={() => copyText(BANK_ACCOUNT.accountNumber, "bank")}
                         >
                           <IconCopy size={14} />

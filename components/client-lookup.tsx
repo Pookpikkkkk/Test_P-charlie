@@ -107,7 +107,7 @@ export function LookupCenter({
                 placeholder="กรอกหมายเลขโทรศัพท์"
               />
             </Field>
-            <button type="button" className="btn btn-primary" onClick={searchOrder}>
+            <button type="button" className={`btn ${orderResult ? "btn-ghost" : "btn-primary"}`} onClick={searchOrder}>
               <IconSearch size={16} />
               ตรวจสอบสถานะ
             </button>
@@ -130,7 +130,7 @@ export function LookupCenter({
                 <h2 style={{ marginBottom: 0 }}>รายละเอียดคำสั่งซื้อ #{orderResult.orderNumber}</h2>
                 <button
                   type="button"
-                  className="btn btn-sm btn-ghost"
+                  className="btn btn-link"
                   onClick={() => {
                     navigator.clipboard?.writeText(orderResult.orderNumber);
                     setCopied(true);
@@ -320,7 +320,7 @@ export function LookupCenter({
                 placeholder="เช่น 0866666666"
               />
             </Field>
-            <button type="button" className="btn btn-primary" onClick={() => setTicketSearched(true)}>
+            <button type="button" className={`btn ${ticketSearched && ticketHit ? "btn-ghost" : "btn-primary"}`} onClick={() => setTicketSearched(true)}>
               <IconSearch size={16} />
               ตรวจสอบข้อมูลตั๋ว
             </button>
@@ -336,7 +336,7 @@ export function LookupCenter({
             <Card className="mt-card">
               <div className="card-head">
                 <div>
-                  <Badge tone="ok">✓ พบข้อมูลตั๋วเข้างาน</Badge>
+                  <Badge tone="ok">พบข้อมูลตั๋วเข้างาน</Badge>
                   <h2 style={{ marginTop: "0.45rem", marginBottom: 0 }}>{ticketHit.holder.ticketNumber}</h2>
                 </div>
                 <Badge tone="navy">{ticketHit.order.items.map((i) => i.packageName).join(", ")}</Badge>
@@ -350,7 +350,7 @@ export function LookupCenter({
                 <div className="summary-inset-row"><span>ปีที่จบการศึกษา</span><b>พ.ศ. {ticketHit.holder.graduationYear}</b></div>
                 <div className="summary-inset-row">
                   <span>สถานะโปรไฟล์จับคู่ธุรกิจ</span>
-                  <Badge tone={ticketProfile ? "ok" : "neutral"}>{ticketProfile ? "กรอกแล้ว" : "ยังไม่ได้กรอก"}</Badge>
+                  <Badge tone={ticketProfile ? "ok" : "neutral"}>{ticketProfile ? "กรอกแล้ว" : "ยังไม่ได้กรอกข้อมูล"}</Badge>
                 </div>
               </div>
 
@@ -410,15 +410,15 @@ export function LookupCenter({
                 }}
               />
             </Field>
-            <button type="button" className="btn btn-primary" onClick={() => setTicketSearched(true)}>
+            <button type="button" className={`btn ${ticketSearched && ticketHit ? "btn-ghost" : "btn-primary"}`} onClick={() => setTicketSearched(true)}>
               <IconSearch size={16} />
               ตรวจสอบ
             </button>
           </div>
 
           {ticketSearched && !ticketHit && (
-            <div className="notice warn">
-              ไม่พบข้อมูลตั๋วเข้างาน
+            <div className="notice err" role="alert">
+              <b>ไม่พบข้อมูลตั๋ว</b> — ไม่พบข้อมูลตั๋วเข้างานที่ตรงกับเลขที่ตั๋วและเบอร์โทรนี้ กรุณาตรวจสอบอีกครั้ง หรือ{" "}
               <button type="button" className="btn btn-link" onClick={() => setTab("order")}>
                 ตรวจสอบสถานะคำสั่งซื้อ →
               </button>
@@ -441,7 +441,7 @@ export function LookupCenter({
                 <div className="summary-inset-row"><span>Email</span><b>{ticketHit.holder.email}</b></div>
                 <div className="summary-inset-row"><span>เบอร์โทร</span><b>{ticketHit.holder.phone}</b></div>
                 <div className="summary-inset-row"><span>ปีที่จบ</span><b>พ.ศ. {ticketHit.holder.graduationYear}</b></div>
-                <div className="summary-inset-row"><span>สถานะกรอกโปรไฟล์</span><b>{ticketProfile ? "กรอกแล้ว" : "ยังไม่ได้กรอก"}</b></div>
+                <div className="summary-inset-row"><span>สถานะกรอกโปรไฟล์</span><Badge tone={ticketProfile ? "ok" : "neutral"}>{ticketProfile ? "กรอกแล้ว" : "ยังไม่ได้กรอกข้อมูล"}</Badge></div>
                 {ticketProfile && (
                   <div className="summary-inset-row"><span>สถานะการจับคู่</span><b>{ticketProfile.matchStatus}</b></div>
                 )}

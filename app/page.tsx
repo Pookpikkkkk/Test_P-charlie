@@ -69,6 +69,7 @@ function Shell() {
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">ข้ามไปเนื้อหาหลัก</a>
       <header className="topbar">
         <div className="topbar-inner">
           <button
@@ -138,6 +139,7 @@ function Shell() {
               aria-label="รีเซ็ตข้อมูลตัวอย่าง"
             >
               <IconRefresh size={15} />
+              <span className="reset-label">รีเซ็ตข้อมูลตัวอย่าง</span>
             </button>
             {role === "admin" && state.adminLoggedIn && (
               <button
@@ -152,10 +154,10 @@ function Shell() {
             )}
             <div className="role-switch" role="group" aria-label="สลับโหมดผู้ใช้งาน">
               <button type="button" className={role === "client" ? "active" : ""} onClick={() => setRole("client")}>
-                Client
+                Client site
               </button>
               <button type="button" className={role === "admin" ? "active" : ""} onClick={() => setRole("admin")}>
-                Admin
+                Admin site
               </button>
             </div>
           </div>
@@ -169,7 +171,7 @@ function Shell() {
         </div>
       )}
 
-      <main className={`content ${role === "admin" ? "content-admin" : ""}`}>
+      <main id="main-content" tabIndex={-1} className={`content ${role === "admin" ? "content-admin" : ""}`}>
         {role === "client" ? (
           <>
             {clientPage === "booking" && (

@@ -145,7 +145,7 @@ export function PaymentEmailPreview({
             </>
           ) : (
             <button type="button" className="btn-email btn-email-primary" onClick={() => go("lookup-order")}>
-              อัปโหลดหลักฐานการชำระเงินอีกครั้ง
+              อัปโหลดหลักฐานอีกครั้ง
             </button>
           )}
         </div>

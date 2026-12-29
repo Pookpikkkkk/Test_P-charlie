@@ -4,7 +4,13 @@ import { useMemo, useState } from "react";
 import { Badge, Card, Empty, Field, Modal, Toggle, statusTone } from "@/components/common";
 import { IconEye, IconFileText, IconPlus, IconTrash } from "@/components/icons";
 import { fmtBaht, fmtDateTime } from "@/lib/format";
-import { ORDER_STATUS, STATIC_OPTIONS, type OrderRecord, type TicketHolder } from "@/lib/schema";
+import {
+  ORDER_STATUS,
+  STATIC_OPTIONS,
+  formatInterestedCategories,
+  type OrderRecord,
+  type TicketHolder,
+} from "@/lib/schema";
 import { useApp } from "@/lib/store";
 
 /* =========================================================
@@ -51,7 +57,7 @@ export function AdminOrderHistory({ onInspectProof }: { onInspectProof: (orderId
           ))}
         </select>
         {(query || status) && (
-          <button type="button" className="btn btn-sm btn-ghost" onClick={() => { setQuery(""); setStatus(""); }}>
+          <button type="button" className="btn btn-link" onClick={() => { setQuery(""); setStatus(""); }}>
             ล้างตัวกรอง
           </button>
         )}
@@ -86,7 +92,7 @@ export function AdminOrderHistory({ onInspectProof }: { onInspectProof: (orderId
                         {o.status === ORDER_STATUS.PAYMENT_REVIEW && (
                           <button
                             type="button"
-                            className="btn btn-sm btn-primary"
+                            className="btn btn-sm btn-ghost"
                             onClick={() => onInspectProof(o.id)}
                           >
                             ตรวจสอบหลักฐาน
@@ -255,7 +261,7 @@ export function AdminTicketHistory() {
           ))}
         </select>
         {(query || pkgFilter) && (
-          <button type="button" className="btn btn-sm btn-ghost" onClick={() => { setQuery(""); setPkgFilter(""); }}>
+          <button type="button" className="btn btn-link" onClick={() => { setQuery(""); setPkgFilter(""); }}>
             ล้างตัวกรอง
           </button>
         )}
@@ -343,7 +349,7 @@ export function AdminTicketHistory() {
                 <div className="summary-inset-row"><span>ตำแหน่งและบทบาท</span><b>{dash(profile.positionGroup)}</b></div>
                 <div className="summary-inset-row"><span>ประเภทธุรกิจ</span><b>{dash(profile.businessCategory)}</b></div>
                 <div className="summary-inset-row"><span>ขนาดบริษัท</span><b>{dash(profile.companySize)}</b></div>
-                <div className="summary-inset-row"><span>ธุรกิจที่สนใจ</span><b>{profile.interestedCategories.join(", ") || "ไม่ได้ระบุ"}</b></div>
+                <div className="summary-inset-row"><span>ธุรกิจที่สนใจ</span><b>{formatInterestedCategories(profile.interestedCategories, profile.interestedOther).join(", ") || "ไม่ได้ระบุ"}</b></div>
                 <div className="summary-inset-row"><span>ความต้องการทางธุรกิจ</span><b>{dash(profile.businessNeed)}</b></div>
                 <div className="summary-inset-row"><span>วันที่ยืนยันจับคู่</span><b>{fmtDateTime(profile.matchedAtMs)}</b></div>
                 <div className="summary-inset-row"><span>คู่ที่จับคู่</span><b>{(profile.matchedWithTicketNumbers ?? []).join(", ") || "-"}</b></div>

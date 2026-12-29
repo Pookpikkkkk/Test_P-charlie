@@ -146,6 +146,7 @@ export interface BusinessProfileDoc {
   website?: string;
   bio?: string;
   interestedCategories: string[]; // สูงสุด 3 หมวด (Q14)
+  interestedOther?: string; // ข้อความที่ผู้ใช้กรอกเพิ่มเติมเมื่อเลือกตัวเลือก "อื่น ๆ" ในธุรกิจที่สนใจ
   businessNeed: (typeof STATIC_OPTIONS.businessNeeds)[number]; // 1 อย่าง (Q13)
   matchStatus: MatchStatus;
   matchedWithTicketNumbers?: string[]; // สูงสุด 3 บัญชี (Q18a)
@@ -204,6 +205,23 @@ export interface BusinessProfileRecord extends BusinessProfileDoc {
   id: string;
   submittedAtMs: number;
   matchedAtMs?: number;
+}
+
+/** ตัวเลือก "อื่น ๆ" ใน Master data (ข้อความแก้ไขได้ — จับแบบผ่อนคลาย) */
+export const isOtherOption = (label: string) => label.replace(/\s+/g, "").startsWith("อื่น");
+
+/** ป้ายแสดงผลของแต่ละหมวดธุรกิจที่สนใจ — แนบข้อความกรอกเองเมื่อเป็นตัวเลือก "อื่น ๆ" */
+export function formatInterestLabel(category: string, interestedOther?: string): string {
+  const otherText = interestedOther?.trim();
+  return isOtherOption(category) && otherText ? `${category}: ${otherText}` : category;
+}
+
+/** รายการธุรกิจที่สนใจพร้อมข้อความ "อื่น ๆ" สำหรับนำไปแสดงผลต่อ */
+export function formatInterestedCategories(
+  categories: string[],
+  interestedOther?: string,
+): string[] {
+  return categories.map((c) => formatInterestLabel(c, interestedOther));
 }
 
 export interface EmailLogRecord {

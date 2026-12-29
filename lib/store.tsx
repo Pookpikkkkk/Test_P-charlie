@@ -15,6 +15,7 @@ import {
   MATCH_STATUS,
   ORDER_STATUS,
   STATIC_OPTIONS,
+  isOtherOption,
   type AppState,
   type BusinessProfileDoc,
   type BusinessProfileRecord,
@@ -118,6 +119,7 @@ export interface NewBusinessProfileInput {
   website?: string;
   bio?: string;
   interestedCategories: string[];
+  interestedOther?: string;
   businessNeed: BusinessProfileDoc["businessNeed"];
 }
 
@@ -435,8 +437,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }),
 
       submitBusinessProfile: (input) => {
+        // ป้องกันการส่งข้อมูลที่ไม่ครบจากทุกช่องทาง (ไม่เฉพาะหน้าฟอร์ม)
+        const missing: string[] = [];
+        if (!input.positionGroup?.trim()) missing.push("ตำแหน่ง / บทบาท");
+        if (!input.businessName?.trim()) missing.push("ชื่อธุรกิจ / แบรนด์");
+        if (!input.businessCategory?.trim()) missing.push("ประเภทธุรกิจ");
+        if (!input.companySize?.trim()) missing.push("ขนาดบริษัท");
+        if (!input.interestedCategories?.length) missing.push("ธุรกิจที่สนใจ");
+        if (!input.businessNeed?.trim()) missing.push("ความต้องการทางธุรกิจ");
+        const hasOtherInterest = (input.interestedCategories ?? []).some(isOtherOption);
+        if (hasOtherInterest && !input.interestedOther?.trim()) missing.push("ธุรกิจที่สนใจอื่น ๆ");
+        if (missing.length > 0) {
+          throw new Error(`กรุณากรอกช่องบังคับ (*) ให้ครบ ยังขาด: ${missing.join(", ")}`);
+        }
+
         const created: BusinessProfileRecord = {
           ...input,
+          businessName: input.businessName.trim(),
+          interestedOther: hasOtherInterest ? input.interestedOther?.trim() : undefined,
           id: "",
           holderSnapshot: { firstName: "", lastName: "", email: "", phone: "" },
           matchStatus: MATCH_STATUS.PENDING,
