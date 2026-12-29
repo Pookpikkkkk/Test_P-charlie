@@ -224,8 +224,8 @@ pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; }
 }
 
 .brand-circle {
-  width: 80px;
-  height: 80px;
+  width: 48px;
+  height: 48px;
   border-radius: 0;
   background: transparent;
   color: var(--navy);
@@ -3326,5 +3326,228 @@ tbody tr:hover { background: #fafbfd; }
   .match-check .match-check-table th,
   .match-check .match-check-table td {
     padding: 12px 8px;
+  }
+}
+
+/* =========================================================
+   ตรวจสอบข้อมูลการจับคู่ทางธุรกิจ (State 3–5 + การ์ดผู้ใช้งานที่จับคู่ได้)
+   ========================================================= */
+.match-lookup-ticket-card {
+  gap: 20px;
+}
+.match-lookup-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.match-lookup-id-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 0;
+}
+.match-lookup-id-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 16px;
+}
+.match-lookup-id-cell:first-child {
+  padding-left: 0;
+  border-right: 1px solid var(--border);
+}
+.match-lookup-id-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--navy-deep);
+  font-variant-numeric: tabular-nums;
+}
+.match-lookup-label {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.match-lookup-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.match-lookup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.match-lookup-field b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.match-lookup-status-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  align-items: end;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.match-lookup-cta {
+  grid-column: 3 / span 2;
+  display: flex;
+  justify-content: flex-end;
+}
+.match-lookup-cta .btn {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 24px;
+}
+
+.match-partners-section {
+  margin-top: 32px;
+}
+.match-partners-head {
+  margin-bottom: 16px;
+}
+.match-partners-head h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--navy-deep);
+}
+.match-partners-head p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.match-partners-grid {
+  display: grid;
+  gap: 20px;
+}
+.match-partners-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.match-partners-grid.is-multi {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.match-partner-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.match-partner-name-row {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.match-partner-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy-deep);
+}
+.match-partner-role {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.match-partner-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.match-partner-block h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.match-partner-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.match-partner-dl > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.match-partner-dl dt {
+  color: var(--text-muted);
+}
+.match-partner-dl dd {
+  margin: 0;
+  color: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.match-partner-line-dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn-copy-inline {
+  min-height: 28px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.match-partner-link {
+  color: var(--primary);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.match-partner-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .match-lookup-grid-4,
+  .match-lookup-status-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .match-lookup-cta {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .match-partners-grid.is-multi,
+  .match-partner-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .match-lookup-id-row,
+  .match-lookup-grid-4,
+  .match-lookup-status-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .match-lookup-id-cell {
+    padding: 0;
+  }
+  .match-lookup-id-cell:first-child {
+    border-right: 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .match-lookup-id-cell:last-child {
+    padding-top: 12px;
+  }
+  .match-partner-dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
   }
 }

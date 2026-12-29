@@ -5,7 +5,7 @@ import { Badge, Card, Empty, Field, statusTone } from "@/components/common";
 import { PaymentEmailPreview, type EmailNavPage } from "@/components/email-preview";
 import { IconCopy, IconFileText, IconSearch } from "@/components/icons";
 import { fmtBaht, fmtCountdown, fmtDateTime } from "@/lib/format";
-import { MATCH_STATUS, ORDER_STATUS } from "@/lib/schema";
+import { MATCH_STATUS, ORDER_STATUS, formatInterestedCategories, type BusinessProfileRecord } from "@/lib/schema";
 import { useApp } from "@/lib/store";
 
 export function LookupCenter({
@@ -48,6 +48,7 @@ export function LookupCenter({
   const [resubmitFile, setResubmitFile] = useState<File | null>(null);
   const [resubmitError, setResubmitError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedLineId, setCopiedLineId] = useState<string | null>(null);
 
   const orderResult = orderResultId ? state.orders.find((o) => o.id === orderResultId) ?? null : null;
   const orderProofs = orderResult ? state.proofs.filter((p) => p.orderId === orderResult.id) : [];
@@ -484,61 +485,267 @@ export function LookupCenter({
                 </section>
               )}
 
-              {ticketSearched && ticketHit && (
-                <Card className="match-check-card">
-                  <div className="card-head">
-                    <h2 style={{ marginBottom: 0 }}>
-                      ประเภทตั๋ว: {ticketHit.order.items.map((i) => i.packageName).join(", ")}
-                    </h2>
-                    {ticketProfile && <Badge tone={statusTone(ticketProfile.matchStatus)}>{ticketProfile.matchStatus}</Badge>}
-                  </div>
+              {ticketSearched && ticketHit && (() => {
+                const pkgLabel = ticketHit.order.items.map((i) => i.packageName).join(", ");
+                const matchedProfiles = (ticketProfile?.matchedWithTicketNumbers ?? [])
+                  .map((num) => state.businessProfiles.find((p) => p.ticketNumber === num))
+                  .filter((p): p is BusinessProfileRecord => Boolean(p));
+                const isSingleMatch = matchedProfiles.length === 1;
 
-                  <div className="summary-inset" style={{ maxWidth: "none", margin: "0.75rem 0 1.1rem" }}>
-                    <div className="summary-inset-row"><span>เลขที่คำสั่งซื้อ</span><b>{ticketHit.order.orderNumber}</b></div>
-                    <div className="summary-inset-row"><span>เลขที่ตั๋ว</span><b>{ticketHit.holder.ticketNumber}</b></div>
-                    <div className="summary-inset-row"><span>ชื่อ-นามสกุล</span><b>{ticketHit.holder.firstName} {ticketHit.holder.lastName}</b></div>
-                    <div className="summary-inset-row"><span>Email</span><b>{ticketHit.holder.email}</b></div>
-                    <div className="summary-inset-row"><span>เบอร์โทร</span><b>{ticketHit.holder.phone}</b></div>
-                    <div className="summary-inset-row"><span>ปีที่จบ</span><b>พ.ศ. {ticketHit.holder.graduationYear}</b></div>
-                    <div className="summary-inset-row"><span>สถานะกรอกโปรไฟล์</span><Badge tone={ticketProfile ? "ok" : "neutral"}>{ticketProfile ? "กรอกแล้ว" : "ยังไม่ได้กรอกข้อมูล"}</Badge></div>
-                    {ticketProfile && (
-                      <div className="summary-inset-row"><span>สถานะการจับคู่</span><b>{ticketProfile.matchStatus}</b></div>
-                    )}
-                  </div>
+                return (
+                  <>
+                    <section className="match-check-card match-lookup-ticket-card" aria-label="ข้อมูลตั๋วเข้างาน">
+                      <div className="match-lookup-card-head">
+                        <div className="match-check-status-head">
+                          <span className="match-check-status-icon is-ok" aria-hidden="true">✓</span>
+                          <h2 className="match-check-status-title">พบข้อมูลตั๋วของคุณ</h2>
+                        </div>
+                        <Badge tone="navy">{pkgLabel}</Badge>
+                      </div>
 
-                  {ticketProfile?.matchStatus === MATCH_STATUS.MATCHED && (
-                    <>
-                      <h3>โปรไฟล์ธุรกิจของคู่ที่จับคู่ให้</h3>
-                      {(ticketProfile.matchedWithTicketNumbers ?? []).map((num) => {
-                        const mate = state.businessProfiles.find((p) => p.ticketNumber === num);
-                        return mate ? (
-                          <div className="notice ok" key={num}>
-                            <b>{mate.businessName || mate.ticketNumber}</b> ({mate.businessCategory} / {mate.businessNeed})
-                            <br />
-                            {mate.holderSnapshot.firstName} {mate.holderSnapshot.lastName} • {mate.holderSnapshot.email}
+                      <div className="match-lookup-id-row">
+                        <div className="match-lookup-id-cell">
+                          <span className="match-lookup-label">เลขที่คำสั่งซื้อ</span>
+                          <b className="match-lookup-id-value">{ticketHit.order.orderNumber}</b>
+                        </div>
+                        <div className="match-lookup-id-cell">
+                          <span className="match-lookup-label">เลขที่ตั๋ว</span>
+                          <b className="match-lookup-id-value">{ticketHit.holder.ticketNumber}</b>
+                        </div>
+                      </div>
+
+                      <div className="match-lookup-grid-4">
+                        <div className="match-lookup-field">
+                          <span className="match-lookup-label">ชื่อ-นามสกุล</span>
+                          <b>{ticketHit.holder.firstName} {ticketHit.holder.lastName}</b>
+                        </div>
+                        <div className="match-lookup-field">
+                          <span className="match-lookup-label">Email</span>
+                          <b>{ticketHit.holder.email}</b>
+                        </div>
+                        <div className="match-lookup-field">
+                          <span className="match-lookup-label">เบอร์โทรศัพท์</span>
+                          <b>{ticketHit.holder.phone}</b>
+                        </div>
+                        <div className="match-lookup-field">
+                          <span className="match-lookup-label">ปีที่จบการศึกษา</span>
+                          <b>พ.ศ. {ticketHit.holder.graduationYear}</b>
+                        </div>
+                      </div>
+
+                      <div className="match-lookup-status-row">
+                        <div className="match-lookup-field">
+                          <span className="match-lookup-label">โปรไฟล์จับคู่ธุรกิจ</span>
+                          <div>
+                            <Badge>
+                              {ticketProfile ? "กรอกข้อมูลเสร็จสิ้น" : "ยังไม่เคยกรอกข้อมูล"}
+                            </Badge>
                           </div>
-                        ) : null;
-                      })}
-                      <p className="small">วันที่แอดมินยืนยันจับคู่: {fmtDateTime(ticketProfile.matchedAtMs)}</p>
-                    </>
-                  )}
+                        </div>
 
-                  <div className="actions-row">
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={() =>
-                        onGoMatching("ticket", {
-                          ticketNumber: ticketHit.holder.ticketNumber!,
-                          phone: ticketHit.holder.phone,
-                        })
-                      }
-                    >
-                      กรอกข้อมูลธุรกิจ →
-                    </button>
-                  </div>
-                </Card>
-              )}
+                        {ticketProfile ? (
+                          <div className="match-lookup-field">
+                            <span className="match-lookup-label">สถานะการจับคู่ธุรกิจ</span>
+                            <div>
+                              <Badge tone={statusTone(ticketProfile.matchStatus)}>
+                                {ticketProfile.matchStatus}
+                              </Badge>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="match-lookup-cta">
+                            <button
+                              type="button"
+                              className="btn btn-primary"
+                              onClick={() =>
+                                onGoMatching("ticket", {
+                                  ticketNumber: ticketHit.holder.ticketNumber!,
+                                  phone: ticketHit.holder.phone,
+                                })
+                              }
+                            >
+                              กรอกข้อมูลธุรกิจ
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </section>
+
+                    {ticketProfile?.matchStatus === MATCH_STATUS.MATCHED && (
+                      <section className="match-partners-section" aria-label="ผู้ใช้งานที่จับคู่ได้">
+                        <div className="match-partners-head">
+                          <h2>ผู้ใช้งานที่จับคู่ได้</h2>
+                          <p>
+                            จับคู่โดยแอดมินเมื่อ {fmtDateTime(ticketProfile.matchedAtMs)} แสดงเฉพาะช่องทางติดต่อที่อีกฝ่ายยินยอมแชร์
+                          </p>
+                        </div>
+
+                        <div className={`match-partners-grid ${isSingleMatch ? "is-single" : "is-multi"}`}>
+                          {matchedProfiles.map((mate) => {
+                            const interests = formatInterestedCategories(
+                              mate.interestedCategories,
+                              mate.interestedOther,
+                            );
+                            const websiteHref = mate.website
+                              ? /^https?:\/\//i.test(mate.website)
+                                ? mate.website
+                                : `https://${mate.website}`
+                              : null;
+
+                            const contactBlock = (
+                              <div className="match-partner-block">
+                                <h3>ช่องทางการติดต่อ</h3>
+                                <dl className="match-partner-dl">
+                                  <div>
+                                    <dt>Email</dt>
+                                    <dd>{mate.holderSnapshot.email || "ไม่ได้ระบุ"}</dd>
+                                  </div>
+                                  <div>
+                                    <dt>Line ID</dt>
+                                    <dd className="match-partner-line-dd">
+                                      <span>{mate.lineId || "ไม่ได้ระบุ"}</span>
+                                      {mate.lineId && (
+                                        <button
+                                          type="button"
+                                          className="btn btn-link btn-copy-inline"
+                                          onClick={() => {
+                                            navigator.clipboard?.writeText(mate.lineId!);
+                                            setCopiedLineId(mate.id);
+                                            window.setTimeout(() => {
+                                              setCopiedLineId((cur) => (cur === mate.id ? null : cur));
+                                            }, 2000);
+                                          }}
+                                        >
+                                          <IconCopy size={14} />
+                                          {copiedLineId === mate.id ? "คัดลอกแล้ว ✓" : "คัดลอก"}
+                                        </button>
+                                      )}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt>ช่องทางการติดต่ออื่น</dt>
+                                    <dd>{mate.otherContact || "ไม่ได้ระบุ"}</dd>
+                                  </div>
+                                </dl>
+                              </div>
+                            );
+
+                            const businessBlock = (
+                              <div className="match-partner-block">
+                                <h3>ธุรกิจ</h3>
+                                <dl className="match-partner-dl">
+                                  <div>
+                                    <dt>ชื่อธุรกิจ</dt>
+                                    <dd>{mate.businessName || "ไม่ได้ระบุ"}</dd>
+                                  </div>
+                                  <div>
+                                    <dt>ประเภทธุรกิจ</dt>
+                                    <dd>{mate.businessCategory || "ไม่ได้ระบุ"}</dd>
+                                  </div>
+                                  <div>
+                                    <dt>ขนาดบริษัท</dt>
+                                    <dd>{mate.companySize || "ไม่ได้ระบุ"}</dd>
+                                  </div>
+                                  <div>
+                                    <dt>ลิงก์เว็บไซต์</dt>
+                                    <dd>
+                                      {websiteHref ? (
+                                        <a href={websiteHref} target="_blank" rel="noopener noreferrer" className="match-partner-link">
+                                          {mate.website}
+                                        </a>
+                                      ) : (
+                                        "ไม่ได้ระบุ"
+                                      )}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt>แนะนำธุรกิจ</dt>
+                                    <dd>{mate.bio || "ไม่ได้ระบุ"}</dd>
+                                  </div>
+                                </dl>
+                              </div>
+                            );
+
+                            const interestsBlock = isSingleMatch ? (
+                              <div className="match-partner-pair">
+                                <div className="match-partner-block">
+                                  <h3>ธุรกิจที่สนใจ</h3>
+                                  <div className="match-partner-chips">
+                                    {interests.length > 0 ? (
+                                      interests.map((c) => (
+                                        <span key={c} className="match-done-chip">{c}</span>
+                                      ))
+                                    ) : (
+                                      <span className="muted">ไม่ได้ระบุ</span>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="match-partner-block">
+                                  <h3>ความต้องการ</h3>
+                                  <div className="match-partner-chips">
+                                    <span className="match-done-chip">{mate.businessNeed || "ไม่ได้ระบุ"}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="match-partner-block">
+                                <h3>ความสนใจ</h3>
+                                <dl className="match-partner-dl">
+                                  <div>
+                                    <dt>ธุรกิจที่สนใจ</dt>
+                                    <dd className="match-partner-chips">
+                                      {interests.length > 0 ? (
+                                        interests.map((c) => (
+                                          <span key={c} className="match-done-chip">{c}</span>
+                                        ))
+                                      ) : (
+                                        "ไม่ได้ระบุ"
+                                      )}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt>ความต้องการ</dt>
+                                    <dd className="match-partner-chips">
+                                      <span className="match-done-chip">{mate.businessNeed || "ไม่ได้ระบุ"}</span>
+                                    </dd>
+                                  </div>
+                                </dl>
+                              </div>
+                            );
+
+                            return (
+                              <article className="match-partner-card" key={mate.id}>
+                                <div className="match-partner-name-row">
+                                  <div className="match-partner-name">
+                                    {mate.holderSnapshot.firstName} {mate.holderSnapshot.lastName}
+                                  </div>
+                                  <div className="match-partner-role">{mate.positionGroup || "ไม่ได้ระบุ"}</div>
+                                </div>
+
+                                {isSingleMatch ? (
+                                  <>
+                                    <div className="match-partner-pair">
+                                      {businessBlock}
+                                      {contactBlock}
+                                    </div>
+                                    {interestsBlock}
+                                  </>
+                                ) : (
+                                  <>
+                                    {contactBlock}
+                                    {businessBlock}
+                                    {interestsBlock}
+                                  </>
+                                )}
+                              </article>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>
