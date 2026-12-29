@@ -461,7 +461,7 @@ export function LookupCenter({
                 disabled={!ticketNo.trim() || !holderPhone.trim()}
                 className={`btn mc-pos-btn match-check-submit ${ticketSearched && ticketHit ? "btn-ghost" : "btn-primary"}`}
               >
-                ตรวจสอบสถานะ
+                ตรวจสอบข้อมูล
               </button>
             </form>
 
@@ -543,16 +543,18 @@ export function LookupCenter({
                           </div>
                         </div>
 
-                        {ticketProfile ? (
+                        {ticketProfile && (
                           <div className="match-lookup-field">
-                            <span className="match-lookup-label">สถานะการจับคู่ธุรกิจ</span>
+                            <span className="match-lookup-label">สถานะการจับคู่</span>
                             <div>
                               <Badge tone={statusTone(ticketProfile.matchStatus)}>
                                 {ticketProfile.matchStatus}
                               </Badge>
                             </div>
                           </div>
-                        ) : (
+                        )}
+
+                        {ticketProfile?.matchStatus !== MATCH_STATUS.MATCHED && (
                           <div className="match-lookup-cta">
                             <button
                               type="button"
@@ -564,7 +566,7 @@ export function LookupCenter({
                                 })
                               }
                             >
-                              กรอกข้อมูลธุรกิจ
+                              กรอกข้อมูลธุรกิจ →
                             </button>
                           </div>
                         )}
