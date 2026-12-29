@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AdminLogin, AdminMatching, AdminMatchHistory, AdminPackages, AdminProofReview } from "@/components/admin-panels";
 import { AdminMasterData, AdminOrderHistory, AdminTicketHistory } from "@/components/admin-history";
 import { ClientBooking } from "@/components/client-booking";
-import { ClientMatching } from "@/components/client-matching";
+import { ClientMatching, normalizeMatchCheckStatus, type TicketCheckStatus } from "@/components/client-matching";
 import { EmailInbox, LookupCenter } from "@/components/client-lookup";
 import { IconMail, IconRefresh, IconUser } from "@/components/icons";
 import { isFirebaseConfigured } from "@/lib/firebase";
@@ -45,33 +45,63 @@ function Shell() {
   const [matchPrefill, setMatchPrefill] = useState<{ ticketNumber: string; phone: string } | null>(null);
   const [resumeOrderId, setResumeOrderId] = useState<string | null>(null);
   const [matchingDone, setMatchingDone] = useState(false);
+  const [matchingCheckView, setMatchingCheckView] = useState(false);
+  const [matchStatusUrl, setMatchStatusUrl] = useState<TicketCheckStatus | null>(null);
+  const [matchNavKey, setMatchNavKey] = useState(0);
+  const [matchLookupPrefill, setMatchLookupPrefill] = useState<{
+    ticketNumber: string;
+    phone: string;
+  } | null>(null);
 
   const goClient = (page: ClientPage) => {
     if (page.startsWith("lookup-")) setLookupKey((k) => k + 1);
-    if (page === "matching") setMatchPrefill(null);
+    if (page === "matching") {
+      setMatchPrefill(null);
+      setMatchStatusUrl(null);
+      setMatchNavKey((k) => k + 1);
+    } else {
+      setMatchingCheckView(false);
+      setMatchingDone(false);
+    }
+    if (page !== "lookup-match") setMatchLookupPrefill(null);
     if (page === "booking") setResumeOrderId(null);
     setClientPage(page);
     // ผูกหน้ากับ URL (?page=...) เพื่อให้ refresh / เปิดลิงก์โดยตรงกลับมาที่หน้าเดิม
     const url = new URL(window.location.href);
+    url.searchParams.delete("status");
     if (page === "booking") url.searchParams.delete("page");
     else url.searchParams.set("page", page);
     window.history.replaceState(null, "", url);
   };
 
-  // อ่านหน้าจาก URL ตอนเปิด (refresh / เข้าจากลิงก์โดยตรง)
+  // อ่านหน้าและสถานะหน้าจอจับคู่จาก URL ตอนเปิด (refresh / เข้าจากลิงก์โดยตรง) และเมื่อกด Back/Forward
   useEffect(() => {
-    const p = new URLSearchParams(window.location.search).get("page");
-    if (p && (p === "email" || CLIENT_MENU.some((m) => m.key === p))) {
-      setClientPage(p as ClientPage);
-    }
+    const applyUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      const p = params.get("page");
+      if (p && (p === "email" || CLIENT_MENU.some((m) => m.key === p))) {
+        setClientPage(p as ClientPage);
+        if (p === "matching") {
+          setMatchStatusUrl(normalizeMatchCheckStatus(params.get("status")));
+          setMatchNavKey((k) => k + 1);
+        }
+      }
+    };
+    applyUrl();
+    window.addEventListener("popstate", applyUrl);
+    return () => window.removeEventListener("popstate", applyUrl);
   }, []);
 
   const isEmailActive = role === "client" ? clientPage === "email" : adminPage === "email";
+  const isMatchCheckChrome =
+    role === "client" && clientPage === "matching" && matchingCheckView && !matchingDone;
 
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link">ข้ามไปเนื้อหาหลัก</a>
-      <header className={`topbar ${role === "admin" ? "topbar-admin" : ""}`}>
+      <header
+        className={`topbar ${role === "admin" ? "topbar-admin" : ""} ${isMatchCheckChrome ? "topbar-match-check" : ""}`}
+      >
         <div className="topbar-inner">
           <button
             type="button"
@@ -165,7 +195,7 @@ function Shell() {
         </div>
       </header>
 
-      {!isFirebaseConfigured && !matchingDone && (
+      {!isFirebaseConfigured && !matchingDone && !isMatchCheckChrome && (
         <div className="proto-strip">
           Prototype Mode · ข้อมูลจำลองเก็บในเครื่อง (พร้อมเชื่อม Firebase เมื่อตั้งค่า <code>.env.local</code>)
           {state.emailLogs.length > 0 && ` · มีอีเมลอัตโนมัติใหม่ ${state.emailLogs.length} ฉบับ`}
@@ -175,7 +205,7 @@ function Shell() {
       <main
         id="main-content"
         tabIndex={-1}
-        className={`content ${role === "admin" ? "content-admin" : ""} ${matchingDone ? "content-match-done" : ""}`}
+        className={`content ${role === "admin" ? "content-admin" : ""} ${matchingDone ? "content-match-done" : ""} ${isMatchCheckChrome ? "content-match-check" : ""}`}
       >
         {role === "client" ? (
           <>
@@ -184,22 +214,30 @@ function Shell() {
             )}
             {clientPage === "matching" && (
               <ClientMatching
-                key={matchPrefill?.ticketNumber ?? "blank"}
+                key={`${matchNavKey}-${matchStatusUrl ?? "idle"}-${matchPrefill?.ticketNumber ?? "blank"}`}
                 prefill={matchPrefill}
+                initialStatus={matchStatusUrl}
                 onGoHome={() => goClient("booking")}
+                onGoOrderLookup={() => goClient("lookup-order")}
+                onGoMatchLookup={(p) => {
+                  goClient("lookup-match");
+                  setMatchLookupPrefill(p);
+                }}
                 onSubmittedChange={setMatchingDone}
+                onTicketCheckChange={setMatchingCheckView}
               />
             )}
             {clientPage.startsWith("lookup-") && (
               <LookupCenter
                 key={`${clientPage}-${lookupKey}`}
                 initialTab={clientPage.replace("lookup-", "") as "order" | "ticket" | "match"}
+                initialMatchPrefill={matchLookupPrefill}
                 onGoMatching={(target, prefill) => {
                   if (target === "match") {
                     goClient("lookup-match");
                   } else {
+                    goClient("matching");
                     setMatchPrefill(prefill ?? null);
-                    setClientPage("matching");
                   }
                 }}
                 onContinuePayment={(orderId) => {
@@ -243,7 +281,7 @@ function Shell() {
         )}
       </main>
 
-      {matchingDone ? null : role === "client" && clientPage === "booking" ? (
+      {matchingDone || isMatchCheckChrome ? null : role === "client" && clientPage === "booking" ? (
         <footer className="footer footer-rich">
           <div className="footer-inner">
             <div className="footer-grid">

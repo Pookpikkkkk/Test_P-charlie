@@ -1,13 +1,14 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { Badge, Card, Field, Modal, Stepper, statusTone } from "@/components/common";
-import { IconCheck, IconSearch } from "@/components/icons";
+import { Badge, Field, Modal, Stepper, statusTone } from "@/components/common";
+import { IconCheck } from "@/components/icons";
 import {
   ORDER_STATUS,
   STATIC_OPTIONS,
   formatInterestedCategories,
   isOtherOption,
+  type AppState,
   type BusinessProfileDoc,
   type BusinessProfileRecord,
   type TicketHolder,
@@ -144,21 +145,174 @@ function DoneRow({ label, value }: { label: string; value?: string }) {
   );
 }
 
+export type TicketCheckStatus = "not-found" | "unfilled" | "filled";
+
+/** แปลงค่า ?status= ใน URL เป็นสถานะหน้าจอ (รองรับ slug ภาษาอังกฤษและเลข 1/2/3) */
+export function normalizeMatchCheckStatus(raw: string | null | undefined): TicketCheckStatus | null {
+  if (!raw) return null;
+  const v = raw.trim().toLowerCase();
+  if (v === "not-found" || v === "notfound" || v === "1") return "not-found";
+  if (v === "unfilled" || v === "2") return "unfilled";
+  if (v === "filled" || v === "3") return "filled";
+  return null;
+}
+
+const TICKET_CHECK_DESC =
+  "มีตั๋วแล้วใช่ไหม? กรอกเลขที่ตั๋วเพื่อเริ่มจับคู่ธุรกิจและทำความรู้จักเพื่อนศิษย์เก่าที่สนใจด้านเดียวกัน";
+const TICKET_CHECK_HELPER =
+  "กรุณากรอกเบอร์โทรศัพท์ผู้ถือตั๋วเท่านั้น มิฉะนั้นระบบจะไม่แสดงข้อมูล";
+const TICKET_NOT_FOUND_BODY =
+  'ไม่พบเลขที่ตั๋วนี้ในระบบ เนื่องจากตั๋วจะถูกออกให้หลังจากการชำระเงินได้รับการตรวจสอบเรียบร้อยแล้ว หากคุณสั่งซื้อไว้แล้ว กรุณาตรวจสอบสถานะการชำระเงินที่หน้า "ตรวจสอบสถานะคำสั่งซื้อ" ด้วยเลขที่คำสั่งซื้อ';
+const TICKET_NUMBER_REQUIRED_MSG =
+  "กรุณากรอกเลขที่ตั๋ว เช่น MFT7M3Q9XR (คัดลอกเลขที่ตั๋วจากอีเมลแจ้งผลการชำระเงิน)";
+const PHONE_REQUIRED_MSG =
+  "กรุณากรอกเบอร์โทรศัพท์ของผู้ถือตั๋วให้ครบ เช่น 089-876-5432 (10 หลัก)";
+
+type FoundHolder = TicketHolder & { ticketNumber: string; packageName: string };
+
+function digitsOnly(s: string): string {
+  return s.replace(/\D/g, "");
+}
+
+/** แสดงเบอร์มือถือ 10 หลักแบบ XXX-XXX-XXXX (เช่น 089-876-5432) */
+function formatPhoneDisplay(raw: string): string {
+  const d = digitsOnly(raw);
+  if (d.length === 10 && d.startsWith("0")) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+  return raw;
+}
+
+/** แสดงชื่อแพ็กเกจในตาราง เช่น STANDARD → Standard (คง VIP และชื่อแพ็กเกจที่แอดมินกำหนดเอง) */
+function formatPackageDisplay(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return "—";
+  if (trimmed === "VIP") return trimmed;
+  if (trimmed === trimmed.toUpperCase() && /[A-Z]/.test(trimmed)) {
+    return trimmed.charAt(0) + trimmed.slice(1).toLowerCase();
+  }
+  return trimmed;
+}
+
+/** ดึงตั๋วที่ออกแล้ว (เฉพาะคำสั่งซื้อที่ชำระเงินสำเร็จและมีเลขที่ตั๋ว) พร้อมแพ็กเกจตามลำดับผู้ถือตั๋ว */
+function listIssuedTickets(state: AppState): FoundHolder[] {
+  const list: FoundHolder[] = [];
+  for (const o of state.orders) {
+    if (o.status !== ORDER_STATUS.PAYMENT_APPROVED) continue;
+    o.ticketHolders.forEach((h, idx) => {
+      if (!h.ticketNumber) return;
+      let packageName = o.items[0]?.packageName ?? "—";
+      let cursor = 0;
+      for (const it of o.items) {
+        if (idx < cursor + it.quantity) {
+          packageName = it.packageName;
+          break;
+        }
+        cursor += it.quantity;
+      }
+      list.push({ ...h, ticketNumber: h.ticketNumber as string, packageName });
+    });
+  }
+  return list;
+}
+
+interface TicketCheckPreset {
+  ticketNumber: string;
+  phone: string;
+  holder: FoundHolder | null;
+  resultStatus: TicketCheckStatus | null;
+}
+
+const DEMO_UNFILLED_HOLDER: FoundHolder = {
+  firstName: "ณัฐพล",
+  lastName: "ศรีสุข",
+  email: "nattapol@example.com",
+  phone: "0898765432",
+  graduationYear: 2556,
+  ticketNumber: "MFT7M3Q9XR",
+  packageName: "STANDARD",
+};
+
+/** ข้อมูลเริ่มต้นสำหรับเปิด 3 หน้าจอแยกตามสถานะโดยตรงผ่าน ?page=matching&status=... */
+function buildStatusPreset(status: TicketCheckStatus, state: AppState): TicketCheckPreset {
+  const issued = listIssuedTickets(state);
+  const hasProfile = (t: FoundHolder) =>
+    state.businessProfiles.some((p) => p.ticketNumber === t.ticketNumber);
+
+  if (status === "not-found") {
+    const existingNums = new Set(
+      state.orders.flatMap((o) => o.ticketHolders.map((h) => h.ticketNumber)),
+    );
+    const candidates = ["MFT9K2Q8XR", "MFT4W7N3PB", "MFT8V5C2TD"];
+    const unknownCode = candidates.find((c) => !existingNums.has(c)) ?? "MFT9K2Q8XR";
+    return {
+      ticketNumber: unknownCode,
+      phone: "089-876-5432",
+      holder: null,
+      resultStatus: "not-found",
+    };
+  }
+
+  if (status === "unfilled") {
+    const unfilled = issued.filter((t) => !hasProfile(t));
+    const chosen =
+      unfilled.find((t) => t.ticketNumber === "MFT7M3Q9XR") ?? unfilled[0] ?? DEMO_UNFILLED_HOLDER;
+    return {
+      ticketNumber: chosen.ticketNumber,
+      phone: formatPhoneDisplay(chosen.phone),
+      holder: chosen,
+      resultStatus: "unfilled",
+    };
+  }
+
+  const filledList = issued.filter((t) => hasProfile(t));
+  const chosen = filledList.find((t) => t.ticketNumber === "MFT7M3Q9XR") ?? filledList[0];
+  const chosenHolder: FoundHolder = chosen ?? DEMO_UNFILLED_HOLDER;
+  return {
+    ticketNumber: chosenHolder.ticketNumber,
+    phone: formatPhoneDisplay(chosenHolder.phone),
+    holder: chosenHolder,
+    resultStatus: "filled",
+  };
+}
+
 export function ClientMatching({
   prefill,
+  initialStatus,
   onGoHome,
+  onGoOrderLookup,
+  onGoMatchLookup,
   onSubmittedChange,
+  onTicketCheckChange,
 }: {
   prefill?: { ticketNumber: string; phone: string } | null;
+  initialStatus?: TicketCheckStatus | null;
   onGoHome?: () => void;
+  onGoOrderLookup?: () => void;
+  onGoMatchLookup?: (prefill: { ticketNumber: string; phone: string }) => void;
   onSubmittedChange?: (done: boolean) => void;
+  onTicketCheckChange?: (active: boolean) => void;
 }) {
   const { state, actions } = useApp();
+  const [initialPreset] = useState<TicketCheckPreset>(() => {
+    if (prefill) {
+      return {
+        ticketNumber: prefill.ticketNumber,
+        phone: prefill.phone,
+        holder: null,
+        resultStatus: null,
+      };
+    }
+    if (initialStatus) return buildStatusPreset(initialStatus, state);
+    return { ticketNumber: "", phone: "", holder: null, resultStatus: null };
+  });
   const [step, setStep] = useState(0);
-  const [ticketNumber, setTicketNumber] = useState("");
-  const [phone, setPhone] = useState("");
-  const [searched, setSearched] = useState(false);
-  const [holder, setHolder] = useState<(TicketHolder & { packageName: string }) | null>(null);
+  const [ticketNumber, setTicketNumber] = useState(initialPreset.ticketNumber);
+  const [phone, setPhone] = useState(initialPreset.phone);
+  const [resultStatus, setResultStatus] = useState<TicketCheckStatus | null>(
+    initialPreset.resultStatus,
+  );
+  const [holder, setHolder] = useState<FoundHolder | null>(initialPreset.holder);
+  const [ticketError, setTicketError] = useState<string | null>(null);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<BusinessFormState>({
     lineId: "",
@@ -177,6 +331,7 @@ export function ClientMatching({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submittedProfile, setSubmittedProfile] = useState<BusinessProfileRecord | null>(null);
   const isSubmittedView = step === 2 && submittedProfile !== null;
+  const isTicketCheckView = step === 0;
 
   // แจ้ง Shell เมื่อเข้าหน้าส่งข้อมูลจับคู่ธุรกิจสำเร็จ (ซ่อน proto-strip / Footer ตามเลย์เอาต์หน้านี้) และคืนค่าเมื่อออกจากหน้า
   useEffect(() => {
@@ -185,6 +340,24 @@ export function ClientMatching({
       onSubmittedChange?.(false);
     };
   }, [isSubmittedView, onSubmittedChange]);
+
+  // แจ้ง Shell เมื่ออยู่หน้าตรวจสอบข้อมูลตั๋ว (Step 0) เพื่อซ่อน Step Indicator / Footer / proto-strip และใช้ Container ร่วมกับ Navbar
+  useEffect(() => {
+    onTicketCheckChange?.(isTicketCheckView);
+    return () => {
+      onTicketCheckChange?.(false);
+    };
+  }, [isTicketCheckView, onTicketCheckChange]);
+
+  // ผูกสถานะที่แสดงผลกับ URL (?page=matching&status=...) เพื่อให้ refresh หรือเปิดลิงก์กลับมายังหน้าจอสถานะเดิมได้
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("page") !== "matching") return;
+    if (step === 0 && resultStatus) url.searchParams.set("status", resultStatus);
+    else url.searchParams.delete("status");
+    window.history.replaceState(null, "", url);
+  }, [step, resultStatus]);
 
   const missingFields = getMissingRequiredFields(form);
   const errorFor = (key: RequiredFieldKey) =>
@@ -197,20 +370,43 @@ export function ClientMatching({
   /** เลือก "อื่น ๆ" อยู่หรือไม่ → แสดงช่องกรอกธุรกิจที่สนใจ */
   const otherInterestSelected = form.interestedCategories.some(isOtherOption);
 
-  // ตัวอย่างเลขตั๋วที่ออกแล้วจากข้อมูลจริง (เลขสุ่ม 10 ตัว — ไม่ hardcode)
-  const demoTicket = state.orders
-    .find((o) => o.status === ORDER_STATUS.PAYMENT_APPROVED)
-    ?.ticketHolders.find((h) => h.ticketNumber);
-
   function verifyTicket(num = ticketNumber, tel = phone) {
-    const found = state.orders.flatMap((o) =>
-      o.ticketHolders
-        .filter((h) => h.ticketNumber && h.ticketNumber === num.trim() && h.phone === tel.trim())
-        .map((h) => ({ ...h, packageName: o.items.map((i) => i.packageName).join(", ") })),
-    )[0];
-    setHolder(found ?? null);
-    setSearched(true);
+    const found =
+      listIssuedTickets(state).find(
+        (t) =>
+          t.ticketNumber.trim().toUpperCase() === num.trim().toUpperCase() &&
+          digitsOnly(t.phone) === digitsOnly(tel),
+      ) ?? null;
+    setHolder(found);
+    setTicketError(null);
+    setPhoneError(null);
     setError(null);
+    if (!found) {
+      setResultStatus("not-found");
+      return;
+    }
+    const alreadyFilled =
+      state.businessProfiles.some((p) => p.ticketNumber === found.ticketNumber) ||
+      submittedProfile?.ticketNumber === found.ticketNumber;
+    setResultStatus(alreadyFilled ? "filled" : "unfilled");
+  }
+
+  function handleCheckSubmit() {
+    const tErr = ticketNumber.trim() ? null : TICKET_NUMBER_REQUIRED_MSG;
+    const pErr = phone.trim() ? null : PHONE_REQUIRED_MSG;
+    setTicketError(tErr);
+    setPhoneError(pErr);
+    if (tErr || pErr) {
+      setResultStatus(null);
+      setHolder(null);
+      setError(null);
+      const firstId = tErr ? "mc-ticket-number" : "mc-holder-phone";
+      window.requestAnimationFrame(() => {
+        document.getElementById(firstId)?.focus();
+      });
+      return;
+    }
+    verifyTicket();
   }
 
   useEffect(() => {
@@ -281,7 +477,9 @@ export function ClientMatching({
   /** รีเซ็ตทุกอย่างกลับไปหน้าตรวจสอบตั๋ว */
   function resetForm() {
     setStep(0);
-    setSearched(false);
+    setResultStatus(null);
+    setTicketError(null);
+    setPhoneError(null);
     setHolder(null);
     setSubmittedProfile(null);
     setError(null);
@@ -304,105 +502,174 @@ export function ClientMatching({
 
   return (
     <>
-      {/* Stepper แสดงเฉพาะขั้นตอนถัดไป — หน้าตรวจสอบเลขที่ตั๋ว/เบอร์โทร (step 0) ยังไม่แสดงเส้น Step Indicator */}
+      {/* Stepper แสดงเฉพาะขั้นตอนถัดไป — หน้าตรวจสอบเลขที่ตั๋ว/เบอร์โทร (step 0) ไม่แสดง Step Indicator */}
       {step > 0 && <Stepper steps={MATCH_STEPS} current={step} />}
 
-      {/* ---------------- Step 1: ตรวจสอบข้อมูลตั๋ว ---------------- */}
+      {/* ---------------- Step 0: จับคู่ธุรกิจ – ตรวจสอบข้อมูลตั๋ว (3 สถานะ) ---------------- */}
       {step === 0 && (
-        <>
-          <div className="page-head">
-            <div>
-              <h1>จับคู่ทางธุรกิจ (Business Matching)</h1>
-              <p>กรอกเลขที่ตั๋วและเบอร์โทรศัพท์ของผู้ถือตั๋ว เพื่อยืนยันสิทธิ์ก่อนกรอกข้อมูลธุรกิจ</p>
-            </div>
+        <div className="match-check" lang="th">
+          <div className="match-check-head">
+            <h1>จับคู่ธุรกิจ</h1>
+            <p className="match-check-desc">{TICKET_CHECK_DESC}</p>
           </div>
 
           <form
-            className="search-inline"
+            className="match-check-form"
             noValidate
             onSubmit={(e) => {
               e.preventDefault();
-              if (!ticketNumber.trim() || !phone.trim()) {
-                setError("กรุณากรอกเลขที่ตั๋วและเบอร์โทรศัพท์ของผู้ถือตั๋วให้ครบทั้ง 2 ช่อง");
-                setSearched(true);
-                setHolder(null);
-                return;
-              }
-              verifyTicket();
+              handleCheckSubmit();
             }}
           >
-            <Field label="เลขที่ตั๋ว" required>
-              <input
-                required
-                value={ticketNumber}
-                onChange={(e) => {
-                  setTicketNumber(e.target.value);
-                  setSearched(false);
-                }}
-                placeholder={`เช่น ${demoTicket?.ticketNumber ?? "กรอกเลขที่ตั๋ว"}`}
-              />
-            </Field>
-            <Field label="เบอร์โทรศัพท์ของผู้ถือตั๋ว" required>
-              <input
-                required
-                value={phone}
-                onChange={(e) => {
-                  setPhone(e.target.value);
-                  setSearched(false);
-                }}
-                placeholder="เช่น 0866666666"
-              />
-            </Field>
-            <button type="submit" className={`btn ${holder ? "btn-ghost" : "btn-primary"}`}>
-              <IconSearch size={16} />
-              ตรวจสอบข้อมูลตั๋ว
+            <label htmlFor="mc-ticket-number" className="match-check-label mc-pos-l1">
+              เลขที่ตั๋ว <b className="req">*</b>
+            </label>
+            <input
+              id="mc-ticket-number"
+              type="text"
+              className="match-check-input mc-pos-i1"
+              value={ticketNumber}
+              placeholder="MFT7M3Q9XR"
+              autoComplete="off"
+              aria-required="true"
+              aria-invalid={ticketError ? true : undefined}
+              aria-describedby={ticketError ? "mc-ticket-number-error" : undefined}
+              onChange={(e) => {
+                const v = e.target.value;
+                setTicketNumber(v);
+                if (ticketError && v.trim()) setTicketError(null);
+              }}
+            />
+            {ticketError && (
+              <p id="mc-ticket-number-error" className="match-check-error mc-pos-e1" role="alert">
+                {ticketError}
+              </p>
+            )}
+
+            <label htmlFor="mc-holder-phone" className="match-check-label mc-pos-l2">
+              เบอร์โทรศัพท์ของผู้ถือตั๋ว <b className="req">*</b>
+            </label>
+            <input
+              id="mc-holder-phone"
+              type="tel"
+              inputMode="tel"
+              className="match-check-input mc-pos-i2"
+              value={phone}
+              placeholder="089-876-5432"
+              autoComplete="tel"
+              aria-required="true"
+              aria-invalid={phoneError ? true : undefined}
+              aria-describedby={phoneError ? "mc-holder-phone-error" : undefined}
+              onChange={(e) => {
+                const v = e.target.value;
+                setPhone(v);
+                if (phoneError && v.trim()) setPhoneError(null);
+              }}
+            />
+            {phoneError && (
+              <p id="mc-holder-phone-error" className="match-check-error mc-pos-e2" role="alert">
+                {phoneError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className={`btn mc-pos-btn match-check-submit ${resultStatus ? "btn-ghost" : "btn-primary"}`}
+            >
+              ตรวจสอบสถานะ
             </button>
           </form>
-          <p className="small">
-            ตัวอย่างเลขตั๋วที่ออกแล้ว: <code>{demoTicket?.ticketNumber ?? "-"}</code> / เบอร์ <code>{demoTicket?.phone ?? "-"}</code>
-          </p>
+          <p className="match-check-helper">{TICKET_CHECK_HELPER}</p>
 
-          {searched && !holder && (
-            <div className="notice err" role="alert">
-              <b>ไม่พบข้อมูลตั๋ว</b> — กรุณาตรวจสอบเลขที่ตั๋วและเบอร์โทรศัพท์ให้ตรงกับข้อมูลตอนสั่งซื้อ
-            </div>
-          )}
-
-          {holder && (
-            <Card className="mt-card">
-              <div className="card-head">
+          <div className="match-check-result" aria-live="polite">
+            {resultStatus === "not-found" && (
+              <section className="match-check-card" aria-label="ผลการตรวจสอบตั๋ว สถานะไม่พบข้อมูล">
                 <div>
-                  <Badge tone="ok">พบข้อมูลตั๋ว</Badge>
-                  <h2 style={{ marginTop: "0.5rem", marginBottom: 0 }}>{holder.ticketNumber}</h2>
+                  <Badge>ไม่พบข้อมูลตั๋ว</Badge>
                 </div>
-                <Badge tone="navy">{holder.packageName}</Badge>
-              </div>
-              <div className="summary-inset" style={{ maxWidth: "none", margin: "0.75rem 0 1.15rem" }}>
-                <div className="summary-inset-row">
-                  <span>ชื่อ - นามสกุล</span>
-                  <b>{holder.firstName} {holder.lastName}</b>
+                <p className="match-check-body">{TICKET_NOT_FOUND_BODY}</p>
+                <div className="match-check-actions">
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => (onGoOrderLookup ? onGoOrderLookup() : onGoHome?.())}
+                  >
+                    ตรวจสอบสถานะคำสั่งซื้อ
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => (onGoHome ? onGoHome() : resetForm())}
+                  >
+                    จองตั๋วเข้างาน
+                  </button>
                 </div>
-                <div className="summary-inset-row">
-                  <span>Email</span>
-                  <b>{holder.email}</b>
+              </section>
+            )}
+
+            {(resultStatus === "unfilled" || resultStatus === "filled") && holder && (
+              <section
+                className="match-check-card"
+                aria-label={`ผลการตรวจสอบตั๋ว สถานะ${resultStatus === "filled" ? "กรอกข้อมูลแล้ว" : "ยังไม่ได้กรอกข้อมูล"}`}
+              >
+                <div>
+                  <Badge>พบข้อมูลตั๋ว</Badge>
                 </div>
-                <div className="summary-inset-row">
-                  <span>เบอร์โทรศัพท์</span>
-                  <b>{holder.phone}</b>
+                <div className="match-check-table-wrap">
+                  <table className="match-check-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">เลขที่ตั๋ว</th>
+                        <th scope="col">ประเภทตั๋วเข้างาน</th>
+                        <th scope="col">การจับคู่</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="match-check-ticket-num">{holder.ticketNumber}</td>
+                        <td>{formatPackageDisplay(holder.packageName)}</td>
+                        <td>
+                          {resultStatus === "filled" ? (
+                            <Badge>กรอกข้อมูลเสร็จสิ้น</Badge>
+                          ) : (
+                            <Badge>ยังไม่ได้กรอกข้อมูล</Badge>
+                          )}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
-                <div className="summary-inset-row">
-                  <span>ปีที่จบการศึกษา</span>
-                  <b>พ.ศ. {holder.graduationYear}</b>
+                <div className="match-check-actions">
+                  {resultStatus === "unfilled" ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => {
+                        setError(null);
+                        setStep(1);
+                      }}
+                    >
+                      กรอกข้อมูลธุรกิจ →
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() =>
+                        onGoMatchLookup?.({
+                          ticketNumber: holder.ticketNumber,
+                          phone: holder.phone,
+                        })
+                      }
+                    >
+                      ตรวจสอบข้อมูลการจับคู่ทางธุรกิจ
+                    </button>
+                  )}
                 </div>
-              </div>
-              <div className="actions-row">
-                <button type="button" className="btn btn-primary" onClick={() => { setError(null); setStep(1); }}>
-                  กรอกข้อมูลธุรกิจ →
-                </button>
-              </div>
-            </Card>
-          )}
-        </>
+              </section>
+            )}
+          </div>
+        </div>
       )}
 
       {/* ---------------- Step 2: กรอกข้อมูลธุรกิจ (346:1050) ---------------- */}

@@ -45,6 +45,7 @@ const STATUS_META: Record<string, { tone: Exclude<BadgeTone, "brand" | "navy">; 
   พบข้อมูลตั๋วเข้างาน: { tone: "ok", icon: "✓" },
   กรอกแล้ว: { tone: "ok", icon: "✓" },
   กรอกเสร็จสิ้น: { tone: "ok", icon: "✓" },
+  กรอกข้อมูลเสร็จสิ้น: { tone: "ok", icon: "✓" },
   ครบแล้ว: { tone: "ok", icon: "✓" },
   อนุมัติ: { tone: "ok", icon: "✓" },
   รอการชำระเงิน: { tone: "warn", icon: "◷" },

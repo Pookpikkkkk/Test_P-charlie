@@ -12,13 +12,16 @@ export function LookupCenter({
   onGoMatching,
   onContinuePayment,
   initialTab = "order",
+  initialMatchPrefill,
 }: {
   onGoMatching: (target?: "ticket" | "match", prefill?: { ticketNumber: string; phone: string }) => void;
   onContinuePayment: (orderId: string) => void;
   initialTab?: "order" | "ticket" | "match";
+  initialMatchPrefill?: { ticketNumber: string; phone: string } | null;
 }) {
   const { state, actions, now } = useApp();
   const [tab, setTab] = useState<"order" | "ticket" | "match">(initialTab);
+  const applyMatchPrefill = initialTab === "match" && Boolean(initialMatchPrefill);
 
   // ตัวอย่าง/ค่าตั้งต้นดึงจากข้อมูลจริงในระบบ (เลขสุ่ม 10 ตัว — เปลี่ยนทุกครั้งที่สุ่มข้อมูลใหม่)
   const demoRejected = state.orders.find((o) => o.status === ORDER_STATUS.PAYMENT_REJECTED);
@@ -30,9 +33,13 @@ export function LookupCenter({
   const [orderResultId, setOrderResultId] = useState<string | null>(null);
   const [orderSearched, setOrderSearched] = useState(false);
 
-  const [ticketNo, setTicketNo] = useState(demoTicket?.ticketNumber ?? "");
-  const [holderPhone, setHolderPhone] = useState(demoTicket?.phone ?? "");
-  const [ticketSearched, setTicketSearched] = useState(false);
+  const [ticketNo, setTicketNo] = useState(
+    applyMatchPrefill && initialMatchPrefill ? initialMatchPrefill.ticketNumber : demoTicket?.ticketNumber ?? "",
+  );
+  const [holderPhone, setHolderPhone] = useState(
+    applyMatchPrefill && initialMatchPrefill ? initialMatchPrefill.phone : demoTicket?.phone ?? "",
+  );
+  const [ticketSearched, setTicketSearched] = useState(applyMatchPrefill);
 
   const [resubmitFile, setResubmitFile] = useState<File | null>(null);
   const [resubmitError, setResubmitError] = useState<string | null>(null);
@@ -44,7 +51,11 @@ export function LookupCenter({
 
   const ticketHit = state.orders.flatMap((o) =>
     o.ticketHolders
-      .filter((h) => h.ticketNumber === ticketNo.trim() && h.phone === holderPhone.trim())
+      .filter(
+        (h) =>
+          h.ticketNumber?.trim().toUpperCase() === ticketNo.trim().toUpperCase() &&
+          h.phone.replace(/\D/g, "") === holderPhone.replace(/\D/g, ""),
+      )
       .map((h) => ({ order: o, holder: h })),
   )[0];
   const ticketProfile = ticketHit

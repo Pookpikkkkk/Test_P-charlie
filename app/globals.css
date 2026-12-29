@@ -2988,3 +2988,335 @@ tbody tr:hover { background: #fafbfd; }
   }
   .header-nav { order: 3; }
 }
+
+/* =========================================================
+   จับคู่ธุรกิจ – ตรวจสอบข้อมูลตั๋ว (Step 0 · 3 สถานะ)
+   Container ร่วม Navbar + เนื้อหา max-width 1200px กึ่งกลาง
+   ไม่มี Step Indicator / Footer / proto-strip
+   ========================================================= */
+.topbar.topbar-match-check {
+  height: auto;
+  background: #FFFFFF;
+  color: var(--navy);
+  border-bottom: 1px solid var(--border);
+  letter-spacing: 0;
+}
+.topbar.topbar-match-check .topbar-inner {
+  max-width: 1200px;
+  width: 100%;
+  height: auto;
+  min-height: 80px;
+  margin: 0 auto;
+  padding: 12px 0 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 16px;
+  row-gap: 8px;
+}
+.topbar.topbar-match-check .topbar-inner .brand-btn {
+  order: 1;
+  margin-left: 0;
+  flex: 0 1 auto;
+}
+.topbar.topbar-match-check .topbar-inner .brand-event-name {
+  max-width: 180px;
+  color: var(--navy);
+}
+.topbar.topbar-match-check .topbar-right {
+  order: 2;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.topbar.topbar-match-check .header-nav {
+  order: 3;
+  flex: 0 1 100%;
+  flex-basis: 100%;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-left: 0;
+  justify-content: flex-start;
+  gap: 24px;
+  overflow-x: auto;
+  padding: 0;
+}
+.topbar.topbar-match-check .header-nav button {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.topbar.topbar-match-check .header-nav button.active {
+  color: var(--primary);
+  font-weight: 600;
+}
+.topbar.topbar-match-check .header-nav button.active::after {
+  height: 3px;
+  background: var(--primary);
+}
+
+.content.content-match-check {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 32px 0 48px;
+  letter-spacing: 0;
+}
+
+@media (min-width: 768px) and (max-width: 1247px) {
+  .content.content-match-check {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  .topbar.topbar-match-check .topbar-inner {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+.match-check {
+  font-family: var(--font);
+  letter-spacing: 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.match-check .match-check-head {
+  margin: 0 0 24px;
+}
+.match-check .match-check-head h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+  letter-spacing: 0;
+}
+.match-check .match-check-desc {
+  margin: 8px 0 0;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.match-check .match-check-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-rows: auto 44px;
+  gap: 16px;
+  align-items: end;
+  margin: 0;
+}
+.match-check .mc-pos-l1 { grid-column: 1; grid-row: 1; }
+.match-check .mc-pos-l2 { grid-column: 2; grid-row: 1; }
+.match-check .mc-pos-i1 { grid-column: 1; grid-row: 2; }
+.match-check .mc-pos-i2 { grid-column: 2; grid-row: 2; }
+.match-check .mc-pos-btn { grid-column: 3; grid-row: 2; }
+.match-check .mc-pos-e1 { grid-column: 1; grid-row: 3; }
+.match-check .mc-pos-e2 { grid-column: 2; grid-row: 3; }
+
+.match-check .match-check-label {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text);
+  align-self: end;
+}
+.match-check .match-check-input {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  background: #FFFFFF;
+  color: var(--text);
+}
+.match-check .match-check-input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(36, 85, 181, .35);
+}
+.match-check .match-check-input[aria-invalid="true"] {
+  border-color: var(--red);
+}
+.match-check .match-check-submit {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 8px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.match-check .match-check-helper {
+  margin: 12px 0 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.match-check .match-check-error {
+  margin: -8px 0 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--red);
+}
+
+.match-check .match-check-result {
+  margin-top: 24px;
+}
+.match-check .match-check-result:empty {
+  margin-top: 0;
+}
+.match-check .match-check-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.match-check .match-check-card .badge {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+.match-check .match-check-body {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.match-check .match-check-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #FFFFFF;
+}
+.match-check .match-check-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.match-check .match-check-table th {
+  background: #EEF3FB;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+.match-check .match-check-table td {
+  background: #FFFFFF;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.6;
+  padding: 12px 16px;
+  border-bottom: 0;
+  text-align: left;
+  white-space: nowrap;
+}
+.match-check .match-check-table tbody tr:hover,
+.match-check .match-check-table tbody tr:hover td {
+  background: #FFFFFF;
+}
+
+.match-check .match-check-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.match-check .match-check-actions .btn {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+@media (max-width: 767px) {
+  .topbar.topbar-match-check .topbar-inner {
+    padding: 12px 16px 8px;
+    column-gap: 12px;
+    row-gap: 8px;
+  }
+  .topbar.topbar-match-check .topbar-right {
+    order: 2;
+    flex-basis: 100%;
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .topbar.topbar-match-check .header-nav {
+    order: 3;
+    flex-basis: 100%;
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    gap: 24px;
+    padding-bottom: 4px;
+  }
+  .content.content-match-check {
+    padding: 24px 16px 48px;
+  }
+  .match-check .match-check-head h1 {
+    font-size: 24px;
+  }
+  .match-check .match-check-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .match-check .mc-pos-l2 {
+    margin-top: 8px;
+  }
+  .match-check .mc-pos-btn {
+    margin-top: 8px;
+  }
+  .match-check .match-check-input,
+  .match-check .match-check-submit {
+    width: 100%;
+  }
+  .match-check .match-check-error {
+    margin: 0;
+  }
+  .match-check .match-check-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+  .match-check .match-check-actions .btn {
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    padding: 8px 16px;
+    white-space: normal;
+    text-align: center;
+  }
+  .match-check .match-check-table th,
+  .match-check .match-check-table td {
+    padding: 12px 8px;
+  }
+}
