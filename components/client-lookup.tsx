@@ -34,10 +34,14 @@ export function LookupCenter({
   const [orderSearched, setOrderSearched] = useState(false);
 
   const [ticketNo, setTicketNo] = useState(
-    applyMatchPrefill && initialMatchPrefill ? initialMatchPrefill.ticketNumber : demoTicket?.ticketNumber ?? "",
+    initialTab === "match"
+      ? (applyMatchPrefill && initialMatchPrefill ? initialMatchPrefill.ticketNumber : "")
+      : (demoTicket?.ticketNumber ?? ""),
   );
   const [holderPhone, setHolderPhone] = useState(
-    applyMatchPrefill && initialMatchPrefill ? initialMatchPrefill.phone : demoTicket?.phone ?? "",
+    initialTab === "match"
+      ? (applyMatchPrefill && initialMatchPrefill ? initialMatchPrefill.phone : "")
+      : (demoTicket?.phone ?? ""),
   );
   const [ticketSearched, setTicketSearched] = useState(applyMatchPrefill);
 
@@ -394,104 +398,150 @@ export function LookupCenter({
       )}
 
       {tab === "match" && (
-        <>
-          <div className="page-head">
-            <div>
-              <h1>ตรวจสอบข้อมูลการจับคู่ทางธุรกิจ</h1>
-              <p>กรอกเลขที่ตั๋วและเบอร์โทรศัพท์ของผู้ถือตั๋ว เพื่อเช็กสถานะและโปรไฟล์คู่ธุรกิจของคุณ</p>
-            </div>
+        <div className="match-check" lang="th">
+          <div className="match-check-head">
+            <h1>ตรวจสอบข้อมูลการจับคู่ทางธุรกิจ</h1>
+            <p className="match-check-desc">
+              ผู้ถือตั๋วกรอกเลขที่ตั๋วเพื่อยืนยันสิทธิ์ กรอกข้อมูลธุรกิจและอุตสาหกรรมที่สนใจ แล้วดูรายชื่อผู้เข้าร่วมงานที่มีความสนใจใกล้เคียงกัน
+            </p>
           </div>
 
-          <div className="search-inline">
-            <Field label="เลขที่ตั๋ว" required>
+          <div className="match-check-body-wrap">
+            <form
+              className="match-check-form"
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!ticketNo.trim() || !holderPhone.trim()) return;
+                setTicketSearched(true);
+              }}
+            >
+              <label htmlFor="lm-ticket-number" className="match-check-label mc-pos-l1">
+                เลขที่ตั๋ว <b className="req">*</b>
+              </label>
               <input
+                id="lm-ticket-number"
+                type="text"
+                className="match-check-input mc-pos-i1"
                 value={ticketNo}
+                placeholder="กรอกเลขที่ตั๋ว"
+                autoComplete="off"
+                aria-required="true"
                 onChange={(e) => {
                   setTicketNo(e.target.value);
                   setTicketSearched(false);
                 }}
               />
-            </Field>
-            <Field label="เบอร์โทรศัพท์ของผู้ถือตั๋ว" required>
+
+              <label htmlFor="lm-holder-phone" className="match-check-label mc-pos-l2">
+                เบอร์โทรศัพท์ของผู้ถือตั๋ว <b className="req">*</b>
+              </label>
               <input
+                id="lm-holder-phone"
+                type="tel"
+                inputMode="tel"
+                className="match-check-input mc-pos-i2"
                 value={holderPhone}
+                placeholder="กรอกหมายเลขโทรศัพท์"
+                autoComplete="tel"
+                aria-required="true"
+                aria-describedby="lm-holder-phone-helper"
                 onChange={(e) => {
                   setHolderPhone(e.target.value);
                   setTicketSearched(false);
                 }}
               />
-            </Field>
-            <button type="button" className={`btn ${ticketSearched && ticketHit ? "btn-ghost" : "btn-primary"}`} onClick={() => setTicketSearched(true)}>
-              <IconSearch size={16} />
-              ตรวจสอบ
-            </button>
-          </div>
+              <p id="lm-holder-phone-helper" className="match-check-helper mc-pos-help">
+                กรุณากรอกเบอร์โทรศัพท์ผู้ถือตั๋วเท่านั้น มิฉะนั้นระบบจะไม่แสดงข้อมูล
+              </p>
 
-          {ticketSearched && !ticketHit && (
-            <div className="notice err" role="alert">
-              <b>ไม่พบข้อมูลตั๋ว</b> — ไม่พบข้อมูลตั๋วเข้างานที่ตรงกับเลขที่ตั๋วและเบอร์โทรนี้ กรุณาตรวจสอบอีกครั้ง หรือ{" "}
-              <button type="button" className="btn btn-link" onClick={() => setTab("order")}>
-                ตรวจสอบสถานะคำสั่งซื้อ →
+              <button
+                type="submit"
+                disabled={!ticketNo.trim() || !holderPhone.trim()}
+                className={`btn mc-pos-btn match-check-submit ${ticketSearched && ticketHit ? "btn-ghost" : "btn-primary"}`}
+              >
+                ตรวจสอบสถานะ
               </button>
-            </div>
-          )}
+            </form>
 
-          {ticketSearched && ticketHit && (
-            <Card className="mt-card">
-              <div className="card-head">
-                <h2 style={{ marginBottom: 0 }}>
-                  ประเภทตั๋ว: {ticketHit.order.items.map((i) => i.packageName).join(", ")}
-                </h2>
-                {ticketProfile && <Badge tone={statusTone(ticketProfile.matchStatus)}>{ticketProfile.matchStatus}</Badge>}
-              </div>
-
-              <div className="summary-inset" style={{ maxWidth: "none", margin: "0.75rem 0 1.1rem" }}>
-                <div className="summary-inset-row"><span>เลขที่คำสั่งซื้อ</span><b>{ticketHit.order.orderNumber}</b></div>
-                <div className="summary-inset-row"><span>เลขที่ตั๋ว</span><b>{ticketHit.holder.ticketNumber}</b></div>
-                <div className="summary-inset-row"><span>ชื่อ-นามสกุล</span><b>{ticketHit.holder.firstName} {ticketHit.holder.lastName}</b></div>
-                <div className="summary-inset-row"><span>Email</span><b>{ticketHit.holder.email}</b></div>
-                <div className="summary-inset-row"><span>เบอร์โทร</span><b>{ticketHit.holder.phone}</b></div>
-                <div className="summary-inset-row"><span>ปีที่จบ</span><b>พ.ศ. {ticketHit.holder.graduationYear}</b></div>
-                <div className="summary-inset-row"><span>สถานะกรอกโปรไฟล์</span><Badge tone={ticketProfile ? "ok" : "neutral"}>{ticketProfile ? "กรอกแล้ว" : "ยังไม่ได้กรอกข้อมูล"}</Badge></div>
-                {ticketProfile && (
-                  <div className="summary-inset-row"><span>สถานะการจับคู่</span><b>{ticketProfile.matchStatus}</b></div>
-                )}
-              </div>
-
-              {ticketProfile?.matchStatus === MATCH_STATUS.MATCHED && (
-                <>
-                  <h3>โปรไฟล์ธุรกิจของคู่ที่จับคู่ให้</h3>
-                  {(ticketProfile.matchedWithTicketNumbers ?? []).map((num) => {
-                    const mate = state.businessProfiles.find((p) => p.ticketNumber === num);
-                    return mate ? (
-                      <div className="notice ok" key={num}>
-                        <b>{mate.businessName || mate.ticketNumber}</b> ({mate.businessCategory} / {mate.businessNeed})
-                        <br />
-                        {mate.holderSnapshot.firstName} {mate.holderSnapshot.lastName} • {mate.holderSnapshot.email}
-                      </div>
-                    ) : null;
-                  })}
-                  <p className="small">วันที่แอดมินยืนยันจับคู่: {fmtDateTime(ticketProfile.matchedAtMs)}</p>
-                </>
+            <div className="match-check-result" aria-live="polite">
+              {ticketSearched && !ticketHit && (
+                <section className="match-check-card match-check-card-not-found" aria-label="ผลการตรวจสอบ ไม่พบข้อมูลตั๋ว">
+                  <div className="match-check-status-head">
+                    <span className="match-check-status-icon is-err" aria-hidden="true">✕</span>
+                    <h2 className="match-check-status-title">ไม่พบข้อมูลตั๋วของคุณ</h2>
+                  </div>
+                  <p className="match-check-body is-center">
+                    ไม่พบเลขที่ตั๋วนี้ในระบบ เนื่องจากตั๋วจะถูกออกให้หลังจากการชำระเงินได้รับการตรวจสอบเรียบร้อยแล้ว
+                    <br />
+                    หากคุณสั่งซื้อไว้แล้ว กรุณาตรวจสอบสถานะการชำระเงินที่หน้า &quot;ตรวจสอบข้อมูลคำสั่งซื้อ&quot; ด้วยเลขที่คำสั่งซื้อ
+                  </p>
+                  <div className="match-check-actions is-center">
+                    <button type="button" className="btn btn-ghost" onClick={() => setTab("order")}>
+                      ตรวจสอบสถานะคำสั่งซื้อ
+                    </button>
+                  </div>
+                </section>
               )}
 
-              <div className="actions-row">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() =>
-                    onGoMatching("ticket", {
-                      ticketNumber: ticketHit.holder.ticketNumber!,
-                      phone: ticketHit.holder.phone,
-                    })
-                  }
-                >
-                  กรอกข้อมูลธุรกิจ →
-                </button>
-              </div>
-            </Card>
-          )}
-        </>
+              {ticketSearched && ticketHit && (
+                <Card className="match-check-card">
+                  <div className="card-head">
+                    <h2 style={{ marginBottom: 0 }}>
+                      ประเภทตั๋ว: {ticketHit.order.items.map((i) => i.packageName).join(", ")}
+                    </h2>
+                    {ticketProfile && <Badge tone={statusTone(ticketProfile.matchStatus)}>{ticketProfile.matchStatus}</Badge>}
+                  </div>
+
+                  <div className="summary-inset" style={{ maxWidth: "none", margin: "0.75rem 0 1.1rem" }}>
+                    <div className="summary-inset-row"><span>เลขที่คำสั่งซื้อ</span><b>{ticketHit.order.orderNumber}</b></div>
+                    <div className="summary-inset-row"><span>เลขที่ตั๋ว</span><b>{ticketHit.holder.ticketNumber}</b></div>
+                    <div className="summary-inset-row"><span>ชื่อ-นามสกุล</span><b>{ticketHit.holder.firstName} {ticketHit.holder.lastName}</b></div>
+                    <div className="summary-inset-row"><span>Email</span><b>{ticketHit.holder.email}</b></div>
+                    <div className="summary-inset-row"><span>เบอร์โทร</span><b>{ticketHit.holder.phone}</b></div>
+                    <div className="summary-inset-row"><span>ปีที่จบ</span><b>พ.ศ. {ticketHit.holder.graduationYear}</b></div>
+                    <div className="summary-inset-row"><span>สถานะกรอกโปรไฟล์</span><Badge tone={ticketProfile ? "ok" : "neutral"}>{ticketProfile ? "กรอกแล้ว" : "ยังไม่ได้กรอกข้อมูล"}</Badge></div>
+                    {ticketProfile && (
+                      <div className="summary-inset-row"><span>สถานะการจับคู่</span><b>{ticketProfile.matchStatus}</b></div>
+                    )}
+                  </div>
+
+                  {ticketProfile?.matchStatus === MATCH_STATUS.MATCHED && (
+                    <>
+                      <h3>โปรไฟล์ธุรกิจของคู่ที่จับคู่ให้</h3>
+                      {(ticketProfile.matchedWithTicketNumbers ?? []).map((num) => {
+                        const mate = state.businessProfiles.find((p) => p.ticketNumber === num);
+                        return mate ? (
+                          <div className="notice ok" key={num}>
+                            <b>{mate.businessName || mate.ticketNumber}</b> ({mate.businessCategory} / {mate.businessNeed})
+                            <br />
+                            {mate.holderSnapshot.firstName} {mate.holderSnapshot.lastName} • {mate.holderSnapshot.email}
+                          </div>
+                        ) : null;
+                      })}
+                      <p className="small">วันที่แอดมินยืนยันจับคู่: {fmtDateTime(ticketProfile.matchedAtMs)}</p>
+                    </>
+                  )}
+
+                  <div className="actions-row">
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() =>
+                        onGoMatching("ticket", {
+                          ticketNumber: ticketHit.holder.ticketNumber!,
+                          phone: ticketHit.holder.phone,
+                        })
+                      }
+                    >
+                      กรอกข้อมูลธุรกิจ →
+                    </button>
+                  </div>
+                </Card>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

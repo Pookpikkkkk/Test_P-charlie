@@ -95,13 +95,12 @@ function Shell() {
   const isEmailActive = role === "client" ? clientPage === "email" : adminPage === "email";
   const isMatchCheckChrome =
     role === "client" && clientPage === "matching" && matchingCheckView && !matchingDone;
+  const isMatchLookupChrome = role === "client" && clientPage === "lookup-match";
 
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link">ข้ามไปเนื้อหาหลัก</a>
-      <header
-        className={`topbar ${role === "admin" ? "topbar-admin" : ""} ${isMatchCheckChrome ? "topbar-match-check" : ""}`}
-      >
+      <header className={`topbar ${role === "admin" ? "topbar-admin" : ""}`}>
         <div className="topbar-inner">
           <button
             type="button"
@@ -110,7 +109,7 @@ function Shell() {
             title="กลับหน้าหลัก"
           >
             <span className="brand-circle">
-              <img src="/favicon.svg" alt="Montfort Alumni Business Networking" width={48} height={48} />
+              <img src="/favicon.svg" alt="Montfort Alumni Business Networking" width={80} height={80} />
             </span>
             <span className="brand-meta">
               <span className="brand-event-name">Montfort Alumni Business Networking</span>
@@ -207,7 +206,7 @@ function Shell() {
       <main
         id="main-content"
         tabIndex={-1}
-        className={`content ${role === "admin" ? "content-admin" : ""} ${matchingDone ? "content-match-done" : ""} ${isMatchCheckChrome ? "content-match-check" : ""}`}
+        className={`content ${role === "admin" ? "content-admin" : ""} ${matchingDone ? "content-match-done" : ""} ${isMatchCheckChrome || isMatchLookupChrome ? "content-match-check" : ""}`}
       >
         {role === "client" ? (
           <>

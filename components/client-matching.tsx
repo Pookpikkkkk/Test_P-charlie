@@ -515,177 +515,180 @@ export function ClientMatching({
             <p className="match-check-desc">{TICKET_CHECK_DESC}</p>
           </div>
 
-          <form
-            className="match-check-form"
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleCheckSubmit();
-            }}
-          >
-            <label htmlFor="mc-ticket-number" className="match-check-label mc-pos-l1">
-              เลขที่ตั๋ว <b className="req">*</b>
-            </label>
-            <input
-              id="mc-ticket-number"
-              type="text"
-              className="match-check-input mc-pos-i1"
-              value={ticketNumber}
-              placeholder="กรอกเลขที่ตั๋ว"
-              autoComplete="off"
-              aria-required="true"
-              aria-invalid={ticketError ? true : undefined}
-              aria-describedby={ticketError ? "mc-ticket-number-error" : undefined}
-              onChange={(e) => {
-                const v = e.target.value;
-                setTicketNumber(v);
-                if (ticketError && v.trim()) setTicketError(null);
+          <div className="match-check-body-wrap">
+            <form
+              className="match-check-form"
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleCheckSubmit();
               }}
-            />
-            {ticketError && (
-              <p id="mc-ticket-number-error" className="match-check-error mc-pos-e1" role="alert">
-                {ticketError}
-              </p>
-            )}
-
-            <label htmlFor="mc-holder-phone" className="match-check-label mc-pos-l2">
-              เบอร์โทรศัพท์ของผู้ถือตั๋ว <b className="req">*</b>
-            </label>
-            <input
-              id="mc-holder-phone"
-              type="tel"
-              inputMode="tel"
-              className="match-check-input mc-pos-i2"
-              value={phone}
-              placeholder="กรอกหมายเลขโทรศัพท์"
-              autoComplete="tel"
-              aria-required="true"
-              aria-invalid={phoneError ? true : undefined}
-              aria-describedby={
-                phoneError ? "mc-holder-phone-error mc-holder-phone-helper" : "mc-holder-phone-helper"
-              }
-              onChange={(e) => {
-                const v = e.target.value;
-                setPhone(v);
-                if (phoneError && v.trim()) setPhoneError(null);
-              }}
-            />
-            {phoneError ? (
-              <p id="mc-holder-phone-error" className="match-check-error mc-pos-e2" role="alert">
-                {phoneError}
-              </p>
-            ) : (
-              <p id="mc-holder-phone-helper" className="match-check-helper mc-pos-help">
-                {TICKET_CHECK_HELPER}
-              </p>
-            )}
-            {phoneError && (
-              <p id="mc-holder-phone-helper" className="match-check-helper mc-pos-help-alt">
-                {TICKET_CHECK_HELPER}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              className={`btn mc-pos-btn match-check-submit ${resultStatus ? "btn-ghost" : "btn-primary"}`}
             >
-              ตรวจสอบสถานะ
-            </button>
-          </form>
-
-          <div className="match-check-result" aria-live="polite">
-            {resultStatus === "not-found" && (
-              <section className="match-check-card match-check-card-not-found" aria-label="ผลการตรวจสอบตั๋ว สถานะไม่พบข้อมูล">
-                <div className="match-check-status-head">
-                  <span className="match-check-status-icon is-err" aria-hidden="true">✕</span>
-                  <h2 className="match-check-status-title">ไม่พบข้อมูลตั๋วของคุณ</h2>
-                </div>
-                <p className="match-check-body is-center">
-                  {TICKET_NOT_FOUND_LINE1}
-                  <br />
-                  {TICKET_NOT_FOUND_LINE2}
+              <label htmlFor="mc-ticket-number" className="match-check-label mc-pos-l1">
+                เลขที่ตั๋ว <b className="req">*</b>
+              </label>
+              <input
+                id="mc-ticket-number"
+                type="text"
+                className="match-check-input mc-pos-i1"
+                value={ticketNumber}
+                placeholder="กรอกเลขที่ตั๋ว"
+                autoComplete="off"
+                aria-required="true"
+                aria-invalid={ticketError ? true : undefined}
+                aria-describedby={ticketError ? "mc-ticket-number-error" : undefined}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setTicketNumber(v);
+                  if (ticketError && v.trim()) setTicketError(null);
+                }}
+              />
+              {ticketError && (
+                <p id="mc-ticket-number-error" className="match-check-error mc-pos-e1" role="alert">
+                  {ticketError}
                 </p>
-                <div className="match-check-actions is-center">
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    onClick={() => (onGoOrderLookup ? onGoOrderLookup() : onGoHome?.())}
-                  >
-                    ตรวจสอบสถานะคำสั่งซื้อ
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => (onGoHome ? onGoHome() : resetForm())}
-                  >
-                    จองตั๋วเข้างาน
-                  </button>
-                </div>
-              </section>
-            )}
+              )}
 
-            {(resultStatus === "unfilled" || resultStatus === "filled") && holder && (
-              <section
-                className="match-check-card"
-                aria-label={`ผลการตรวจสอบตั๋ว สถานะ${resultStatus === "filled" ? "กรอกข้อมูลเสร็จสิ้น" : "ยังไม่เคยกรอกข้อมูล"}`}
+              <label htmlFor="mc-holder-phone" className="match-check-label mc-pos-l2">
+                เบอร์โทรศัพท์ของผู้ถือตั๋ว <b className="req">*</b>
+              </label>
+              <input
+                id="mc-holder-phone"
+                type="tel"
+                inputMode="tel"
+                className="match-check-input mc-pos-i2"
+                value={phone}
+                placeholder="กรอกหมายเลขโทรศัพท์"
+                autoComplete="tel"
+                aria-required="true"
+                aria-invalid={phoneError ? true : undefined}
+                aria-describedby={
+                  phoneError ? "mc-holder-phone-error mc-holder-phone-helper" : "mc-holder-phone-helper"
+                }
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setPhone(v);
+                  if (phoneError && v.trim()) setPhoneError(null);
+                }}
+              />
+              {phoneError ? (
+                <p id="mc-holder-phone-error" className="match-check-error mc-pos-e2" role="alert">
+                  {phoneError}
+                </p>
+              ) : (
+                <p id="mc-holder-phone-helper" className="match-check-helper mc-pos-help">
+                  {TICKET_CHECK_HELPER}
+                </p>
+              )}
+              {phoneError && (
+                <p id="mc-holder-phone-helper" className="match-check-helper mc-pos-help-alt">
+                  {TICKET_CHECK_HELPER}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={!ticketNumber.trim() || !phone.trim()}
+                className={`btn mc-pos-btn match-check-submit ${resultStatus ? "btn-ghost" : "btn-primary"}`}
               >
-                <div className="match-check-status-head">
-                  <span className="match-check-status-icon is-ok" aria-hidden="true">✓</span>
-                  <h2 className="match-check-status-title">พบข้อมูลตั๋วของคุณ</h2>
-                </div>
-                <div className="match-check-table-wrap">
-                  <table className="match-check-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">เลขที่ตั๋ว</th>
-                        <th scope="col">ประเภทตั๋วเข้างาน</th>
-                        <th scope="col">การจับคู่</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td className="match-check-ticket-num">{holder.ticketNumber}</td>
-                        <td>{formatPackageDisplay(holder.packageName)}</td>
-                        <td>
-                          {resultStatus === "filled" ? (
-                            <Badge>กรอกข้อมูลเสร็จสิ้น</Badge>
-                          ) : (
-                            <Badge>ยังไม่เคยกรอกข้อมูล</Badge>
-                          )}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <div className="match-check-actions">
-                  {resultStatus === "unfilled" ? (
+                ตรวจสอบสถานะ
+              </button>
+            </form>
+
+            <div className="match-check-result" aria-live="polite">
+              {resultStatus === "not-found" && (
+                <section className="match-check-card match-check-card-not-found" aria-label="ผลการตรวจสอบตั๋ว สถานะไม่พบข้อมูล">
+                  <div className="match-check-status-head">
+                    <span className="match-check-status-icon is-err" aria-hidden="true">✕</span>
+                    <h2 className="match-check-status-title">ไม่พบข้อมูลตั๋วของคุณ</h2>
+                  </div>
+                  <p className="match-check-body is-center">
+                    {TICKET_NOT_FOUND_LINE1}
+                    <br />
+                    {TICKET_NOT_FOUND_LINE2}
+                  </p>
+                  <div className="match-check-actions is-center">
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => (onGoOrderLookup ? onGoOrderLookup() : onGoHome?.())}
+                    >
+                      ตรวจสอบสถานะคำสั่งซื้อ
+                    </button>
                     <button
                       type="button"
                       className="btn btn-primary"
-                      onClick={() => {
-                        setError(null);
-                        setStep(1);
-                      }}
+                      onClick={() => (onGoHome ? onGoHome() : resetForm())}
                     >
-                      กรอกข้อมูลธุรกิจ →
+                      จองตั๋วเข้างาน
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={() =>
-                        onGoMatchLookup?.({
-                          ticketNumber: holder.ticketNumber,
-                          phone: holder.phone,
-                        })
-                      }
-                    >
-                      ตรวจสอบข้อมูลการจับคู่ทางธุรกิจ
-                    </button>
-                  )}
-                </div>
-              </section>
-            )}
+                  </div>
+                </section>
+              )}
+
+              {(resultStatus === "unfilled" || resultStatus === "filled") && holder && (
+                <section
+                  className="match-check-card match-check-card-found"
+                  aria-label={`ผลการตรวจสอบตั๋ว สถานะ${resultStatus === "filled" ? "กรอกข้อมูลเสร็จสิ้น" : "ยังไม่เคยกรอกข้อมูล"}`}
+                >
+                  <div className="match-check-status-head">
+                    <span className="match-check-status-icon is-ok" aria-hidden="true">✓</span>
+                    <h2 className="match-check-status-title">พบข้อมูลตั๋วของคุณ</h2>
+                  </div>
+                  <div className="match-check-table-wrap">
+                    <table className="match-check-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">เลขที่ตั๋ว</th>
+                          <th scope="col">ประเภทตั๋วเข้างาน</th>
+                          <th scope="col">การจับคู่</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td className="match-check-ticket-num">{holder.ticketNumber}</td>
+                          <td>{formatPackageDisplay(holder.packageName)}</td>
+                          <td>
+                            {resultStatus === "filled" ? (
+                              <Badge>กรอกข้อมูลเสร็จสิ้น</Badge>
+                            ) : (
+                              <Badge>ยังไม่เคยกรอกข้อมูล</Badge>
+                            )}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="match-check-actions">
+                    {resultStatus === "unfilled" ? (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => {
+                          setError(null);
+                          setStep(1);
+                        }}
+                      >
+                        กรอกข้อมูลธุรกิจ →
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() =>
+                          onGoMatchLookup?.({
+                            ticketNumber: holder.ticketNumber,
+                            phone: holder.phone,
+                          })
+                        }
+                      >
+                        ตรวจสอบข้อมูลการจับคู่ทางธุรกิจ
+                      </button>
+                    )}
+                  </div>
+                </section>
+              )}
+            </div>
           </div>
         </div>
       )}
