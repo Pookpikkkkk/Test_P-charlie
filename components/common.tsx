@@ -84,6 +84,7 @@ export function Badge({
     return (
       <span className={`badge badge-${meta.tone}`}>
         <span aria-hidden="true">{meta.icon}</span>
+        {" "}
         <span>{cleanText || rawText}</span>
       </span>
     );

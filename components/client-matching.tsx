@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Badge, Card, Field, Modal, Stepper, statusTone } from "@/components/common";
 import { IconCheck, IconSearch } from "@/components/icons";
 import {
-  MATCH_STATUS,
   ORDER_STATUS,
   STATIC_OPTIONS,
   formatInterestedCategories,
@@ -134,10 +133,25 @@ function FactRow({ label, value }: { label: string; value?: string }) {
   );
 }
 
+/** แถวข้อมูลในหน้าส่งข้อมูลจับคู่ธุรกิจสำเร็จ (label 14px / value 16px หรือ chip แคปซูล) */
+function DoneRow({ label, value }: { label: string; value?: string }) {
+  const filled = Boolean(value && value.trim());
+  return (
+    <div className="match-done-row">
+      <dt>{label}</dt>
+      <dd>{filled ? value!.trim() : "ไม่ได้ระบุ"}</dd>
+    </div>
+  );
+}
+
 export function ClientMatching({
   prefill,
+  onGoHome,
+  onSubmittedChange,
 }: {
   prefill?: { ticketNumber: string; phone: string } | null;
+  onGoHome?: () => void;
+  onSubmittedChange?: (done: boolean) => void;
 }) {
   const { state, actions } = useApp();
   const [step, setStep] = useState(0);
@@ -162,6 +176,15 @@ export function ClientMatching({
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submittedProfile, setSubmittedProfile] = useState<BusinessProfileRecord | null>(null);
+  const isSubmittedView = step === 2 && submittedProfile !== null;
+
+  // แจ้ง Shell เมื่อเข้าหน้าส่งข้อมูลจับคู่ธุรกิจสำเร็จ (ซ่อน proto-strip / Footer ตามเลย์เอาต์หน้านี้) และคืนค่าเมื่อออกจากหน้า
+  useEffect(() => {
+    onSubmittedChange?.(isSubmittedView);
+    return () => {
+      onSubmittedChange?.(false);
+    };
+  }, [isSubmittedView, onSubmittedChange]);
 
   const missingFields = getMissingRequiredFields(form);
   const errorFor = (key: RequiredFieldKey) =>
@@ -682,126 +705,116 @@ export function ClientMatching({
         </>
       )}
 
-      {/* ---------------- Step 3: ส่งข้อมูลสำเร็จ (Wireframe 565:3254) ---------------- */}
+      {/* ---------------- Step 3: ส่งข้อมูลจับคู่ธุรกิจสำเร็จ (ขั้นที่ 3 จาก 3) ---------------- */}
       {step === 2 && submittedProfile && (
-        <>
-          <div className="success-hero">
-            <div className="success-check" aria-hidden="true">✓</div>
-            <div className="success-hero-text">
-              <p className="success-kicker">BUSINESS MATCHING</p>
-              <h1>ส่งข้อมูลจับคู่ทางธุรกิจสำเร็จ</h1>
-              <p>ข้อมูลธุรกิจของคุณถูกส่งเข้าคิวเพื่อรอผู้ดูแลระบบยืนยันการจับคู่เป็นที่เรียบร้อย</p>
-            </div>
-            <div className="success-hero-meta">
-              <span className="success-status">
-                <Badge tone={statusTone(submittedProfile.matchStatus)}>{submittedProfile.matchStatus}</Badge>
-              </span>
-              <span className="success-time">ส่งข้อมูลเมื่อ {fmtDateTime(submittedProfile.submittedAtMs)}</span>
-            </div>
+        <div className="match-done">
+          {/* [3] หัวเรื่อง ชิดซ้าย ห่างจาก Stepper 32px */}
+          <div className="match-done-head">
+            <h1>ส่งข้อมูลจับคู่ธุรกิจเรียบร้อยแล้ว</h1>
+            <p>
+              ทีมงานได้รับข้อมูลของคุณแล้ว กรุณาตรวจสอบความถูกต้องของข้อมูลด้านล่าง เราจะจับคู่คุณกับผู้เข้าร่วมงานที่มีความสนใจสอดคล้องกัน และแจ้งผลทางอีเมล
+            </p>
           </div>
 
-          <div className="success-grid">
-            <div className="success-main">
-              <div className="section-card">
-                <div className="section-card-head">ผู้ถือตั๋ว</div>
-                <div className="section-card-body">
-                  <dl className="fact-list">
-                    <FactRow label="เลขที่ตั๋ว" value={submittedProfile.ticketNumber} />
-                    <FactRow
-                      label="ชื่อ - นามสกุล"
-                      value={`${submittedProfile.holderSnapshot.firstName} ${submittedProfile.holderSnapshot.lastName}`}
-                    />
-                    <FactRow label="Email" value={submittedProfile.holderSnapshot.email} />
-                    <FactRow label="เบอร์โทรศัพท์" value={submittedProfile.holderSnapshot.phone} />
-                  </dl>
-                </div>
+          {/* [4] การ์ดสถานะ กว้าง 1152px เยื้องซ้าย 48px ขอบขวาเสมอเนื้อหา */}
+          <section className="match-done-status" aria-label="สถานะการจับคู่">
+            <div className="match-done-status-top">
+              <span className="match-done-status-title">สถานะการจับคู่ :</span>
+              <Badge tone={statusTone(submittedProfile.matchStatus)}>{submittedProfile.matchStatus}</Badge>
+            </div>
+            <div className="match-done-meta">
+              <div className="match-done-meta-item">
+                <span className="match-done-meta-label">ผู้ถือตั๋ว</span>
+                <span className="match-done-meta-value">
+                  {`${submittedProfile.holderSnapshot.firstName} ${submittedProfile.holderSnapshot.lastName}`.trim() || "ไม่ได้ระบุ"}
+                </span>
               </div>
-
-              <div className="section-card">
-                <div className="section-card-head">ข้อมูลธุรกิจที่ส่ง</div>
-                <div className="section-card-body">
-                  <dl className="fact-list">
-                    <FactRow label="ชื่อธุรกิจ / แบรนด์" value={submittedProfile.businessName} />
-                    <FactRow label="ตำแหน่ง / บทบาท" value={submittedProfile.positionGroup} />
-                    <FactRow label="ประเภทธุรกิจ" value={submittedProfile.businessCategory} />
-                    <FactRow label="ขนาดบริษัท" value={submittedProfile.companySize} />
-                    <FactRow label="ลิงก์เว็บไซต์หรือเพจธุรกิจ" value={submittedProfile.website} />
-                    <FactRow label="Line ID" value={submittedProfile.lineId} />
-                    <FactRow label="ช่องทางการติดต่ออื่น" value={submittedProfile.otherContact} />
-                    <FactRow label="แนะนำธุรกิจโดยย่อ" value={submittedProfile.bio} />
-                  </dl>
-                </div>
+              <div className="match-done-meta-item">
+                <span className="match-done-meta-label">เลขที่ตั๋ว</span>
+                <span className="match-done-meta-value">{submittedProfile.ticketNumber}</span>
               </div>
+              <div className="match-done-meta-item">
+                <span className="match-done-meta-label">ยืนยันข้อมูลเมื่อ</span>
+                <span className="match-done-meta-value">{fmtDateTime(submittedProfile.submittedAtMs)} น.</span>
+              </div>
+              <div className="match-done-meta-item match-done-meta-email">
+                <span className="match-done-meta-label">ผลการจับคู่จะส่งไปที่</span>
+                <span className="match-done-meta-value">{submittedProfile.holderSnapshot.email || "ไม่ได้ระบุ"}</span>
+              </div>
+            </div>
+          </section>
 
-              <div className="section-card">
-                <div className="section-card-head">ความสนใจทางธุรกิจ</div>
-                <div className="section-card-body">
-                  <dl className="fact-list">
-                    <FactRow
-                      label="ธุรกิจที่สนใจ"
-                      value={formatInterestedCategories(
+          {/* [5] H2 ข้อมูลธุรกิจ + 3 หมวด (13 แถวข้อมูล) */}
+          <h2 className="match-done-h2">ข้อมูลธุรกิจ</h2>
+          <div className="match-done-sections">
+            <section className="match-done-section">
+              <div className="match-done-section-head">ข้อมูลผู้ติดต่อ</div>
+              <dl className="match-done-list">
+                <DoneRow
+                  label="ชื่อ - นามสกุล"
+                  value={`${submittedProfile.holderSnapshot.firstName} ${submittedProfile.holderSnapshot.lastName}`.trim()}
+                />
+                <DoneRow label="Email" value={submittedProfile.holderSnapshot.email} />
+                <DoneRow label="เบอร์โทรศัพท์" value={submittedProfile.holderSnapshot.phone} />
+                <DoneRow label="ตำแหน่ง / บทบาท" value={submittedProfile.positionGroup} />
+                <DoneRow label="Line ID" value={submittedProfile.lineId} />
+                <DoneRow label="ช่องทางการติดต่ออื่น" value={submittedProfile.otherContact} />
+              </dl>
+            </section>
+
+            <section className="match-done-section">
+              <div className="match-done-section-head">ข้อมูลธุรกิจ</div>
+              <dl className="match-done-list">
+                <DoneRow label="ชื่อธุรกิจ / แบรนด์" value={submittedProfile.businessName} />
+                <DoneRow label="ประเภทธุรกิจ" value={submittedProfile.businessCategory} />
+                <DoneRow label="ขนาดบริษัท" value={submittedProfile.companySize} />
+                <DoneRow label="ลิงก์เว็บไซต์ / เพจธุรกิจ" value={submittedProfile.website} />
+                <DoneRow label="แนะนำธุรกิจโดยย่อ" value={submittedProfile.bio} />
+              </dl>
+            </section>
+
+            <section className="match-done-section">
+              <div className="match-done-section-head">ประเภทธุรกิจที่สนใจ</div>
+              <dl className="match-done-list">
+                <div className="match-done-row">
+                  <dt>ธุรกิจที่สนใจ</dt>
+                  <dd>
+                    <div className="match-done-chips">
+                      {formatInterestedCategories(
                         submittedProfile.interestedCategories,
                         submittedProfile.interestedOther,
-                      ).join(" · ")}
-                    />
-                    <FactRow label="ความต้องการทางธุรกิจ" value={submittedProfile.businessNeed} />
-                  </dl>
-                </div>
-              </div>
-            </div>
-
-            <div className="success-side">
-              <div className="section-card">
-                <div className="section-card-head">สถานะการจับคู่</div>
-                <div className="section-card-body">
-                  <div className="status-block">
-                    <span className="status-dot" aria-hidden="true" />
-                    <div>
-                      <b>{submittedProfile.matchStatus}</b>
-                      <span className="small">อยู่ระหว่างรอผู้ดูแลระบบยืนยันผลการจับคู่</span>
+                      ).map((c) => (
+                        <Fragment key={c}>
+                          <span className="match-done-chip">{c}</span>
+                          {" "}
+                        </Fragment>
+                      ))}
                     </div>
-                  </div>
-                  <div className="notice info" style={{ marginTop: "0.9rem", marginBottom: 0 }}>
-                    ระบบจะส่งอีเมลแจ้งผลการจับคู่พร้อมรายละเอียดคู่ธุรกิจ หลังผู้ดูแลระบบยืนยันการจับคู่แล้วเท่านั้น
-                  </div>
+                  </dd>
                 </div>
-              </div>
-
-              <div className="section-card">
-                <div className="section-card-head">ขั้นตอนถัดไป</div>
-                <div className="section-card-body">
-                  <ol className="next-steps">
-                    <li>
-                      <b>ผู้ดูแลตรวจข้อมูล</b>
-                      <span>ตรวจสอบโปรไฟล์และจัดคู่ให้เหมาะสมกับความสนใจของคุณ</span>
-                    </li>
-                    <li>
-                      <b>ระบบจับคู่</b>
-                      <span>ใช้เกณฑ์ธุรกิจที่สนใจร่วมกับความต้องการทางธุรกิจ</span>
-                    </li>
-                    <li>
-                      <b>รับอีเมลแจ้งผล</b>
-                      <span>แสดงรายละเอียดคู่ธุรกิจและวันที่ยืนยันการจับคู่</span>
-                    </li>
-                  </ol>
+                <div className="match-done-row">
+                  <dt>ความต้องการทางธุรกิจ</dt>
+                  <dd>
+                    <div className="match-done-chips">
+                      <span className="match-done-chip">{submittedProfile.businessNeed}</span>
+                    </div>
+                  </dd>
                 </div>
-              </div>
-
-              <div className="notice warn">ข้อมูลที่ส่งไปแล้วไม่สามารถแก้ไขได้อีก</div>
-
-              <div className="success-actions">
-                <button type="button" className="btn btn-primary" onClick={resetForm}>
-                  ตรวจสอบตั๋วใบอื่น
-                </button>
-              </div>
-            </div>
+              </dl>
+            </section>
           </div>
-        </>
-      )}
-      {submittedProfile?.matchStatus === MATCH_STATUS.MATCHED && (
-        <Card title="ผลการจับคู่">
-          <Badge tone="ok">{MATCH_STATUS.MATCHED}</Badge>
-        </Card>
+
+          {/* [6] ปุ่มกึ่งกลาง ห่างจากตาราง 32px ห่างขอบล่างหน้า 48px */}
+          <div className="match-done-actions">
+            <button
+              type="button"
+              className="btn btn-primary match-done-home-btn"
+              onClick={() => (onGoHome ? onGoHome() : resetForm())}
+            >
+              กลับหน้าหน้าหลัก
+            </button>
+          </div>
+        </div>
       )}
     </>
   );

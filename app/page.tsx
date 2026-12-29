@@ -44,6 +44,7 @@ function Shell() {
   const [lookupKey, setLookupKey] = useState(0);
   const [matchPrefill, setMatchPrefill] = useState<{ ticketNumber: string; phone: string } | null>(null);
   const [resumeOrderId, setResumeOrderId] = useState<string | null>(null);
+  const [matchingDone, setMatchingDone] = useState(false);
 
   const goClient = (page: ClientPage) => {
     if (page.startsWith("lookup-")) setLookupKey((k) => k + 1);
@@ -70,7 +71,7 @@ function Shell() {
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link">ข้ามไปเนื้อหาหลัก</a>
-      <header className="topbar">
+      <header className={`topbar ${role === "admin" ? "topbar-admin" : ""}`}>
         <div className="topbar-inner">
           <button
             type="button"
@@ -78,10 +79,9 @@ function Shell() {
             onClick={() => (role === "client" ? goClient("booking") : setAdminPage("proof"))}
             title="กลับหน้าหลัก"
           >
-            <span className="brand-circle"><img src="/logo-pcharlie.png" alt="P'Charlie" width={44} height={44} /></span>
+            <span className="brand-circle">MC</span>
             <span className="brand-meta">
-              <span className="brand-title">P&apos;Charlie</span>
-              <span className="brand-sub">Montfort Alumni</span>
+              <span className="brand-event-name">Montfort Alumni Business Networking</span>
             </span>
           </button>
 
@@ -147,6 +147,7 @@ function Shell() {
                 className="admin-pill"
                 onClick={() => actions.adminLogout()}
                 title="คลิกเพื่อออกจากระบบผู้ดูแล"
+                aria-label="ออกจากระบบผู้ดูแล (admin)"
               >
                 <IconUser size={14} />
                 <span>admin</span>
@@ -164,21 +165,30 @@ function Shell() {
         </div>
       </header>
 
-      {!isFirebaseConfigured && (
+      {!isFirebaseConfigured && !matchingDone && (
         <div className="proto-strip">
           Prototype Mode · ข้อมูลจำลองเก็บในเครื่อง (พร้อมเชื่อม Firebase เมื่อตั้งค่า <code>.env.local</code>)
           {state.emailLogs.length > 0 && ` · มีอีเมลอัตโนมัติใหม่ ${state.emailLogs.length} ฉบับ`}
         </div>
       )}
 
-      <main id="main-content" tabIndex={-1} className={`content ${role === "admin" ? "content-admin" : ""}`}>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={`content ${role === "admin" ? "content-admin" : ""} ${matchingDone ? "content-match-done" : ""}`}
+      >
         {role === "client" ? (
           <>
             {clientPage === "booking" && (
               <ClientBooking resumeOrderId={resumeOrderId} onGoLookup={() => goClient("lookup-order")} />
             )}
             {clientPage === "matching" && (
-              <ClientMatching key={matchPrefill?.ticketNumber ?? "blank"} prefill={matchPrefill} />
+              <ClientMatching
+                key={matchPrefill?.ticketNumber ?? "blank"}
+                prefill={matchPrefill}
+                onGoHome={() => goClient("booking")}
+                onSubmittedChange={setMatchingDone}
+              />
             )}
             {clientPage.startsWith("lookup-") && (
               <LookupCenter
@@ -233,7 +243,7 @@ function Shell() {
         )}
       </main>
 
-      {role === "client" && clientPage === "booking" ? (
+      {matchingDone ? null : role === "client" && clientPage === "booking" ? (
         <footer className="footer footer-rich">
           <div className="footer-inner">
             <div className="footer-grid">
