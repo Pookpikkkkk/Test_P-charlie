@@ -109,7 +109,7 @@ function Shell() {
             title="กลับหน้าหลัก"
           >
             <span className="brand-circle">
-              <img src="/favicon.svg" alt="Montfort Alumni Business Networking" width={48} height={48} />
+              <img src="/favicon.svg" alt="Montfort Alumni Business Networking" width={36} height={36} />
             </span>
             <span className="brand-meta">
               <span className="brand-event-name">Montfort Alumni Business Networking</span>
