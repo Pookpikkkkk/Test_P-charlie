@@ -24,7 +24,7 @@ export function PaymentEmailPreview({
   return (
     <div className={`email-preview ${passed ? "is-pass" : "is-fail"}`}>
       <div className="email-preview-logo">
-        <img src="/logo-pcharlie.png" alt="P'Charlie" width={72} height={72} />
+        <img src="/favicon.svg" alt="Montfort Alumni Business Networking" width={72} height={72} />
       </div>
 
       <h2 className="email-preview-title">{passed ? "ชำระเงินสำเร็จ" : "ตรวจสอบการชำระเงินไม่ผ่าน"}</h2>

@@ -161,8 +161,10 @@ const TICKET_CHECK_DESC =
   "มีตั๋วแล้วใช่ไหม? กรอกเลขที่ตั๋วเพื่อเริ่มจับคู่ธุรกิจและทำความรู้จักเพื่อนศิษย์เก่าที่สนใจด้านเดียวกัน";
 const TICKET_CHECK_HELPER =
   "กรุณากรอกเบอร์โทรศัพท์ผู้ถือตั๋วเท่านั้น มิฉะนั้นระบบจะไม่แสดงข้อมูล";
-const TICKET_NOT_FOUND_BODY =
-  'ไม่พบเลขที่ตั๋วนี้ในระบบ เนื่องจากตั๋วจะถูกออกให้หลังจากการชำระเงินได้รับการตรวจสอบเรียบร้อยแล้ว หากคุณสั่งซื้อไว้แล้ว กรุณาตรวจสอบสถานะการชำระเงินที่หน้า "ตรวจสอบสถานะคำสั่งซื้อ" ด้วยเลขที่คำสั่งซื้อ';
+const TICKET_NOT_FOUND_LINE1 =
+  "ไม่พบเลขที่ตั๋วนี้ในระบบ เนื่องจากตั๋วจะถูกออกให้หลังจากการชำระเงินได้รับการตรวจสอบเรียบร้อยแล้ว";
+const TICKET_NOT_FOUND_LINE2 =
+  'หากคุณสั่งซื้อไว้แล้ว กรุณาตรวจสอบสถานะการชำระเงินที่หน้า "ตรวจสอบข้อมูลคำสั่งซื้อ" ด้วยเลขที่คำสั่งซื้อ';
 const TICKET_NUMBER_REQUIRED_MSG =
   "กรุณากรอกเลขที่ตั๋ว เช่น MFT7M3Q9XR (คัดลอกเลขที่ตั๋วจากอีเมลแจ้งผลการชำระเงิน)";
 const PHONE_REQUIRED_MSG =
@@ -529,7 +531,7 @@ export function ClientMatching({
               type="text"
               className="match-check-input mc-pos-i1"
               value={ticketNumber}
-              placeholder="MFT7M3Q9XR"
+              placeholder="กรอกเลขที่ตั๋ว"
               autoComplete="off"
               aria-required="true"
               aria-invalid={ticketError ? true : undefined}
@@ -555,20 +557,31 @@ export function ClientMatching({
               inputMode="tel"
               className="match-check-input mc-pos-i2"
               value={phone}
-              placeholder="089-876-5432"
+              placeholder="กรอกหมายเลขโทรศัพท์"
               autoComplete="tel"
               aria-required="true"
               aria-invalid={phoneError ? true : undefined}
-              aria-describedby={phoneError ? "mc-holder-phone-error" : undefined}
+              aria-describedby={
+                phoneError ? "mc-holder-phone-error mc-holder-phone-helper" : "mc-holder-phone-helper"
+              }
               onChange={(e) => {
                 const v = e.target.value;
                 setPhone(v);
                 if (phoneError && v.trim()) setPhoneError(null);
               }}
             />
-            {phoneError && (
+            {phoneError ? (
               <p id="mc-holder-phone-error" className="match-check-error mc-pos-e2" role="alert">
                 {phoneError}
+              </p>
+            ) : (
+              <p id="mc-holder-phone-helper" className="match-check-helper mc-pos-help">
+                {TICKET_CHECK_HELPER}
+              </p>
+            )}
+            {phoneError && (
+              <p id="mc-holder-phone-helper" className="match-check-helper mc-pos-help-alt">
+                {TICKET_CHECK_HELPER}
               </p>
             )}
 
@@ -579,16 +592,20 @@ export function ClientMatching({
               ตรวจสอบสถานะ
             </button>
           </form>
-          <p className="match-check-helper">{TICKET_CHECK_HELPER}</p>
 
           <div className="match-check-result" aria-live="polite">
             {resultStatus === "not-found" && (
-              <section className="match-check-card" aria-label="ผลการตรวจสอบตั๋ว สถานะไม่พบข้อมูล">
-                <div>
-                  <Badge>ไม่พบข้อมูลตั๋ว</Badge>
+              <section className="match-check-card match-check-card-not-found" aria-label="ผลการตรวจสอบตั๋ว สถานะไม่พบข้อมูล">
+                <div className="match-check-status-head">
+                  <span className="match-check-status-icon is-err" aria-hidden="true">✕</span>
+                  <h2 className="match-check-status-title">ไม่พบข้อมูลตั๋วของคุณ</h2>
                 </div>
-                <p className="match-check-body">{TICKET_NOT_FOUND_BODY}</p>
-                <div className="match-check-actions">
+                <p className="match-check-body is-center">
+                  {TICKET_NOT_FOUND_LINE1}
+                  <br />
+                  {TICKET_NOT_FOUND_LINE2}
+                </p>
+                <div className="match-check-actions is-center">
                   <button
                     type="button"
                     className="btn btn-ghost"
@@ -610,10 +627,11 @@ export function ClientMatching({
             {(resultStatus === "unfilled" || resultStatus === "filled") && holder && (
               <section
                 className="match-check-card"
-                aria-label={`ผลการตรวจสอบตั๋ว สถานะ${resultStatus === "filled" ? "กรอกข้อมูลแล้ว" : "ยังไม่ได้กรอกข้อมูล"}`}
+                aria-label={`ผลการตรวจสอบตั๋ว สถานะ${resultStatus === "filled" ? "กรอกข้อมูลเสร็จสิ้น" : "ยังไม่เคยกรอกข้อมูล"}`}
               >
-                <div>
-                  <Badge>พบข้อมูลตั๋ว</Badge>
+                <div className="match-check-status-head">
+                  <span className="match-check-status-icon is-ok" aria-hidden="true">✓</span>
+                  <h2 className="match-check-status-title">พบข้อมูลตั๋วของคุณ</h2>
                 </div>
                 <div className="match-check-table-wrap">
                   <table className="match-check-table">
@@ -632,7 +650,7 @@ export function ClientMatching({
                           {resultStatus === "filled" ? (
                             <Badge>กรอกข้อมูลเสร็จสิ้น</Badge>
                           ) : (
-                            <Badge>ยังไม่ได้กรอกข้อมูล</Badge>
+                            <Badge>ยังไม่เคยกรอกข้อมูล</Badge>
                           )}
                         </td>
                       </tr>

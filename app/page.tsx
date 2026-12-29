@@ -109,7 +109,9 @@ function Shell() {
             onClick={() => (role === "client" ? goClient("booking") : setAdminPage("proof"))}
             title="กลับหน้าหลัก"
           >
-            <span className="brand-circle">MC</span>
+            <span className="brand-circle">
+              <img src="/favicon.svg" alt="Montfort Alumni Business Networking" width={48} height={48} />
+            </span>
             <span className="brand-meta">
               <span className="brand-event-name">Montfort Alumni Business Networking</span>
             </span>
@@ -287,7 +289,9 @@ function Shell() {
             <div className="footer-grid">
               <div>
                 <div className="footer-brand-row">
-                  <span className="brand-circle"><img src="/logo-pcharlie.png" alt="P'Charlie" width={44} height={44} /></span>
+                  <span className="brand-circle">
+                    <img src="/favicon.svg" alt="Montfort Alumni Business Networking" width={44} height={44} />
+                  </span>
                   <div>
                     <div className="footer-brand-title">Montfort Alumni</div>
                     <div className="footer-brand-title">Business Networking</div>
