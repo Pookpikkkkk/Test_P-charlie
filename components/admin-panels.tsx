@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Badge, Card, Empty, Field, Modal, Toggle, statusTone } from "@/components/common";
+import { Badge, Card, Empty, Field, Modal, Toggle } from "@/components/common";
 import { IconCheck, IconEye, IconFileText, IconPlus, IconShield, IconTrash, IconX } from "@/components/icons";
 import { fmtBaht, fmtDateTime } from "@/lib/format";
 import {
@@ -200,16 +200,7 @@ export function AdminProofReview({
             {/* Column 2: Order Details + Ticket List */}
             {active && (
               <div style={{ display: "flex", flexDirection: "column", gap: "1.1rem" }}>
-                <Card className="no-mb">
-                  <div className="card-head">
-                    <div>
-                      <h2>รายละเอียดคำสั่งซื้อ</h2>
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap", marginBottom: 0 }}>
-                        <span className="muted">สถานะคำสั่งซื้อ</span>
-                        <Badge tone={statusTone(active.status)}>{active.status}</Badge>
-                      </div>
-                    </div>
-                  </div>
+                <Card title="รายละเอียดคำสั่งซื้อ" className="no-mb">
                   <div className="detail-grid">
                     <div>
                       <span>เลขที่คำสั่งซื้อ</span>
