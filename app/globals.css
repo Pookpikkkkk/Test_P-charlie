@@ -3578,10 +3578,11 @@ tbody tr:hover { background: #fafbfd; }
    เมนูตรวจสอบข้อมูลตั๋วเข้างาน (lookup-ticket) — 4 สถานะตาม wireframe
    ใช้ prefix .ticket-lookup-* เฉพาะหน้านี้เท่านั้น ไม่ override class กลางหรือเมนูอื่น
    ========================================================= */
+/* กล่องผลลัพธ์ทุกสถานะ (2, 3, 4): ยืด width 100% เต็ม container เดียวกับ .search-inline
+   เพื่อให้ขอบซ้ายและขอบขวาตรงกับขอบปุ่ม "ตรวจสอบข้อมูลตั๋ว" ด้านบนพอดีในทุกขนาดจอ */
 .ticket-lookup-result {
   box-sizing: border-box;
   width: 100%;
-  max-width: 995px;
   margin: 20px 0 0;
   font-family: var(--font);
   color: var(--text);
@@ -3661,8 +3662,8 @@ tbody tr:hover { background: #fafbfd; }
   margin-top: 24px;
 }
 
-/* สถานะ 3–4 แถวบน: กล่องซ้าย 673px + ช่องว่าง 12px + กล่องขวา 310px = 995px สูงเท่ากันตาม stretch
-   ใช้ 1fr แทน 673px ตายตัวเพื่อให้กล่องซ้ายหดได้เล็กน้อยโดยไม่ล้นเมื่อความกว้าง container ต่ำกว่า 995px */
+/* สถานะ 3–4 แถวบน: กล่องซ้ายยืดตามพื้นที่ที่เหลือ (minmax(0, 1fr)) + ช่องว่าง 12px + กล่องขวาคง 310px
+   สูงเท่ากันตาม stretch และขอบขวารวมตรงกับปุ่มตรวจสอบข้อมูลตั๋วด้านบน โดย minmax(0, ...) ป้องกันเนื้อหาล้นกรอบ */
 .ticket-lookup-top-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 310px;
@@ -3743,7 +3744,7 @@ tbody tr:hover { background: #fafbfd; }
   color: var(--text-muted);
 }
 
-/* แถวล่าง: กล่องเส้นประกว้างเต็ม 995px สูงขั้นต่ำ 92px (min-height กันข้อความล้นบนจอแคบ) */
+/* แถวล่าง: กล่องเส้นประกว้างเต็ม container ตรงขอบปุ่มด้านบน สูงขั้นต่ำ 92px (min-height กันข้อความล้นบนจอแคบ) */
 .ticket-lookup-profile-cta {
   box-sizing: border-box;
   margin-top: 12px;
