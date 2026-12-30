@@ -3573,3 +3573,237 @@ tbody tr:hover { background: #fafbfd; }
     gap: 2px;
   }
 }
+
+/* =========================================================
+   เมนูตรวจสอบข้อมูลตั๋วเข้างาน (lookup-ticket) — 4 สถานะตาม wireframe
+   ใช้ prefix .ticket-lookup-* เฉพาะหน้านี้เท่านั้น ไม่ override class กลางหรือเมนูอื่น
+   ========================================================= */
+.ticket-lookup-result {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 995px;
+  margin: 20px 0 0;
+  font-family: var(--font);
+  color: var(--text);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ticket-lookup-card {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+/* หัวกล่องผลลัพธ์: ค่าเริ่มต้นเรียงแนวนอนซ้ายชิด (สถานะไม่พบ) / is-split แยกซ้าย-ขวาพร้อมป้าย (สถานะพบตั๋ว) */
+.ticket-lookup-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.ticket-lookup-card-head.is-split {
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px 16px;
+}
+.ticket-lookup-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.ticket-lookup-status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+}
+/* สีเขียว/แดงใช้เฉพาะไอคอนแสดงสถานะตาม design system 2.3 */
+.ticket-lookup-status-icon.is-ok { background: var(--ok-bg); color: var(--ok-text); }
+.ticket-lookup-status-icon.is-err { background: var(--err-bg); color: var(--err-text); }
+.ticket-lookup-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+.ticket-lookup-head-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* สถานะ 2: ข้อความ 2 บรรทัดกึ่งกลางกล่อง และปุ่มรองกึ่งกลางปุ่มเดียว */
+.ticket-lookup-not-found-body {
+  margin: 0 auto;
+  max-width: 860px;
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--text);
+  text-align: center;
+}
+.ticket-lookup-actions-center {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+/* สถานะ 3–4 แถวบน: กล่องซ้าย 673px + ช่องว่าง 12px + กล่องขวา 310px = 995px สูงเท่ากันตาม stretch
+   ใช้ 1fr แทน 673px ตายตัวเพื่อให้กล่องซ้ายหดได้เล็กน้อยโดยไม่ล้นเมื่อความกว้าง container ต่ำกว่า 995px */
+.ticket-lookup-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  column-gap: 12px;
+  align-items: stretch;
+}
+.ticket-lookup-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+}
+.ticket-lookup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ticket-lookup-label {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.ticket-lookup-value {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+/* เลขที่คำสั่งซื้อและเลขที่ตั๋วตาม wireframe เป็นตัวใหญ่และหนา */
+.ticket-lookup-id-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--navy-deep);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* กล่องสิทธิ์แพ็กเกจ: ใช้ marker สีน้ำเงิน --primary ไม่ใช้สีเขียวตกแต่งตาม design system 2.3 */
+.ticket-lookup-benefits-title {
+  margin-bottom: 16px;
+  font-size: 20px;
+}
+.ticket-lookup-benefits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ticket-lookup-benefits li {
+  position: relative;
+  padding-left: 20px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--text);
+}
+.ticket-lookup-benefits li.is-bold {
+  font-weight: 700;
+}
+.ticket-lookup-benefits li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.65em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.ticket-lookup-benefits-empty {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-muted);
+}
+
+/* แถวล่าง: กล่องเส้นประกว้างเต็ม 995px สูงขั้นต่ำ 92px (min-height กันข้อความล้นบนจอแคบ) */
+.ticket-lookup-profile-cta {
+  box-sizing: border-box;
+  margin-top: 12px;
+  min-height: 92px;
+  padding: 16px 24px;
+  background: var(--surface);
+  border: 1.5px dashed var(--border-input);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+.ticket-lookup-profile-cta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ticket-lookup-profile-cta-title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--navy-deep);
+}
+.ticket-lookup-profile-cta-desc {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* Responsive: ต่ำกว่า 1024px เรียงกล่องซ้อนเป็น 1 คอลัมน์เต็มความกว้าง */
+@media (max-width: 1023px) {
+  .ticket-lookup-top-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .ticket-lookup-card {
+    padding: 20px 16px;
+  }
+  .ticket-lookup-title {
+    font-size: 20px;
+  }
+  .ticket-lookup-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .ticket-lookup-profile-cta {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+  }
+  /* ปุ่มบนมือถือกว้างเต็มและยอมตัดบรรทัด ป้องกันปุ่มยาวล้นจอแคบ */
+  .ticket-lookup-profile-cta .btn {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+}

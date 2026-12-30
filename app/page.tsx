@@ -241,6 +241,12 @@ function Shell() {
                     setMatchPrefill(prefill ?? null);
                   }
                 }}
+                onGoOrderLookup={() => goClient("lookup-order")}
+                onGoMatchLookup={(p) => {
+                  // ใช้ handler เดียวกับปุ่มของ ClientMatching เพื่อพาไป lookup-match พร้อมผลค้นหาของตั๋วใบนั้นทันที
+                  goClient("lookup-match");
+                  setMatchLookupPrefill(p);
+                }}
                 onContinuePayment={(orderId) => {
                   setResumeOrderId(orderId);
                   setClientPage("booking");

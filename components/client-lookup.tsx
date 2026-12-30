@@ -5,16 +5,56 @@ import { Badge, Card, Empty, Field, statusTone } from "@/components/common";
 import { PaymentEmailPreview, type EmailNavPage } from "@/components/email-preview";
 import { IconCopy, IconFileText, IconSearch } from "@/components/icons";
 import { fmtBaht, fmtCountdown, fmtDateTime } from "@/lib/format";
-import { MATCH_STATUS, ORDER_STATUS, formatInterestedCategories, type BusinessProfileRecord } from "@/lib/schema";
+import { MATCH_STATUS, ORDER_STATUS, formatInterestedCategories, type BusinessProfileRecord, type OrderRecord } from "@/lib/schema";
 import { useApp } from "@/lib/store";
+
+/** แปลงเบอร์มือถือ 10 หลักให้อยู่ในรูป XXX-XXX-XXXX ตาม wireframe (ถ้ารูปแบบอื่นให้คืนค่าเดิม) */
+function formatTicketPhoneDisplay(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 10 && digits.startsWith("0")) {
+    return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+  }
+  return raw;
+}
+
+/** แสดงชื่อแพ็กเกจบนป้าย เช่น STANDARD → Standard โดยคง VIP และชื่อที่แอดมินกำหนดเองไว้เหมือนเดิม */
+function formatTicketPackageDisplay(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return "—";
+  if (trimmed === "VIP") return trimmed;
+  if (trimmed === trimmed.toUpperCase() && /[A-Z]/.test(trimmed)) {
+    return trimmed.charAt(0) + trimmed.slice(1).toLowerCase();
+  }
+  return trimmed;
+}
+
+/** หา item แพ็กเกจของผู้ถือตั๋วตามลำดับคนถือใน order.ticketHolders รองรับออเดอร์ที่ซื้อหลายแพ็กเกจปนกัน */
+function findHolderPackageItem(order: OrderRecord, holderIndex: number): OrderRecord["items"][number] | undefined {
+  let cursor = 0;
+  for (const item of order.items) {
+    if (holderIndex < cursor + item.quantity) return item;
+    cursor += item.quantity;
+  }
+  return order.items[0];
+}
+
+// ข้อความอธิบาย 2 บรรทัดของสถานะไม่พบตั๋ว ตรงตาม wireframe ของเมนูตรวจสอบข้อมูลตั๋วเข้างาน
+const TICKET_LOOKUP_NOT_FOUND_LINE1 =
+  "ไม่พบเลขที่ตั๋วนี้ในระบบ เนื่องจากตั๋วจะถูกออกให้หลังจากการชำระเงินได้รับการตรวจสอบเรียบร้อยแล้ว";
+const TICKET_LOOKUP_NOT_FOUND_LINE2 =
+  'หากคุณสั่งซื้อไว้แล้ว กรุณาตรวจสอบสถานะการชำระเงินที่หน้า "ตรวจสอบข้อมูลคำสั่งซื้อ" ด้วยเลขที่คำสั่งซื้อ';
 
 export function LookupCenter({
   onGoMatching,
+  onGoOrderLookup,
+  onGoMatchLookup,
   onContinuePayment,
   initialTab = "order",
   initialMatchPrefill,
 }: {
   onGoMatching: (target?: "ticket" | "match", prefill?: { ticketNumber: string; phone: string }) => void;
+  onGoOrderLookup?: () => void;
+  onGoMatchLookup?: (prefill: { ticketNumber: string; phone: string }) => void;
   onContinuePayment: (orderId: string) => void;
   initialTab?: "order" | "ticket" | "match";
   initialMatchPrefill?: { ticketNumber: string; phone: string } | null;
@@ -66,6 +106,38 @@ export function LookupCenter({
   const ticketProfile = ticketHit
     ? state.businessProfiles.find((p) => p.ticketNumber === ticketHit.holder.ticketNumber)
     : undefined;
+
+  // ผลค้นหาเฉพาะเมนูตรวจสอบข้อมูลตั๋วเข้างาน (tab === "ticket"): เฉพาะคำสั่งซื้อที่ชำระเงินสำเร็จและมีเลขตั๋วจริง
+  // แยกจาก ticketHit เดิม เพื่อไม่ให้กระทบหน้า lookup-match ที่ใช้ ticketHit และ ticketProfile ร่วมกัน
+  const ticketLookupHit = (() => {
+    const queryTicket = ticketNo.trim().toUpperCase();
+    const queryPhone = holderPhone.replace(/\D/g, "");
+    if (!queryTicket || !queryPhone) return null;
+    for (const order of state.orders) {
+      if (order.status !== ORDER_STATUS.PAYMENT_APPROVED) continue;
+      const holderIndex = order.ticketHolders.findIndex(
+        (h) =>
+          (h.ticketNumber?.trim().toUpperCase() ?? "") === queryTicket &&
+          h.phone.replace(/\D/g, "") === queryPhone,
+      );
+      if (holderIndex === -1) continue;
+      return {
+        order,
+        holder: order.ticketHolders[holderIndex],
+        item: findHolderPackageItem(order, holderIndex),
+      };
+    }
+    return null;
+  })();
+
+  // ข้อมูลแพ็กเกจและสถานะการกรอกข้อมูลธุรกิจเฉพาะใบที่ค้นพบ ใช้แสดงสถานะ 3 และ 4 ของ tab ticket เท่านั้น
+  const ticketLookupPkg = ticketLookupHit?.item
+    ? state.packages.find((p) => p.id === ticketLookupHit.item?.packageId)
+    : undefined;
+  const ticketLookupPackageName = ticketLookupHit?.item?.packageName ?? ticketLookupPkg?.name ?? "—";
+  const isTicketLookupProfileFilled = ticketLookupHit
+    ? state.businessProfiles.some((p) => p.ticketNumber === ticketLookupHit.holder.ticketNumber)
+    : false;
 
   function searchOrder() {
     const hit = state.orders.find(
@@ -342,58 +414,141 @@ export function LookupCenter({
             </button>
           </div>
 
-          {ticketSearched && !ticketHit && (
-            <div className="notice err" role="alert">
-              <b>ไม่พบข้อมูลตั๋วเข้างาน</b> — กรุณาตรวจสอบเลขที่ตั๋วและเบอร์โทรศัพท์แล้วค้นหาใหม่อีกครั้ง
+          {/* ผลลัพธ์เฉพาะเมนูตรวจสอบข้อมูลตั๋วเข้างาน: สถานะ 1 (ยังไม่ค้นหา) ไม่แสดงอะไรด้านล่างเป็นพื้นที่ว่าง */}
+          {ticketSearched && (
+            <div className="ticket-lookup-result" aria-live="polite">
+              {/* สถานะ 2: ไม่พบข้อมูลตั๋ว — กล่อง 995px มีไอคอน+หัวข้อซ้ายบน ข้อความ 2 บรรทัดกึ่งกลาง และปุ่มรองปุ่มเดียว */}
+              {!ticketLookupHit && (
+                <section className="ticket-lookup-card ticket-lookup-not-found" aria-label="ผลการตรวจสอบ ไม่พบข้อมูลตั๋ว">
+                  <div className="ticket-lookup-card-head">
+                    <span className="ticket-lookup-status-icon is-err" aria-hidden="true">✕</span>
+                    <h2 className="ticket-lookup-title">ไม่พบข้อมูลตั๋วของคุณ</h2>
+                  </div>
+                  <p className="ticket-lookup-not-found-body">
+                    {TICKET_LOOKUP_NOT_FOUND_LINE1}
+                    <br />
+                    {TICKET_LOOKUP_NOT_FOUND_LINE2}
+                  </p>
+                  <div className="ticket-lookup-actions-center">
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => (onGoOrderLookup ? onGoOrderLookup() : setTab("order"))}
+                    >
+                      ตรวจสอบสถานะคำสั่งซื้อ
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {/* สถานะ 3 และ 4: พบข้อมูลตั๋ว — แถวบน 2 กล่องสูงเท่ากัน (673 + 12 + 310 = 995px) และแถวล่างกล่องเส้นประ */}
+              {ticketLookupHit && (
+                <>
+                  <div className="ticket-lookup-top-grid">
+                    <section className="ticket-lookup-card" aria-label="ข้อมูลตั๋วเข้างาน">
+                      <div className="ticket-lookup-card-head is-split">
+                        <div className="ticket-lookup-title-group">
+                          <span className="ticket-lookup-status-icon is-ok" aria-hidden="true">✓</span>
+                          <h2 className="ticket-lookup-title">พบข้อมูลตั๋วของคุณ</h2>
+                        </div>
+                        <div className="ticket-lookup-head-badges">
+                          <Badge>{isTicketLookupProfileFilled ? "กรอกข้อมูลเสร็จสิ้น" : "ยังไม่เคยกรอกข้อมูล"}</Badge>
+                          <Badge tone="navy">{formatTicketPackageDisplay(ticketLookupPackageName)}</Badge>
+                        </div>
+                      </div>
+
+                      <div className="ticket-lookup-fields">
+                        <div className="ticket-lookup-field">
+                          <span className="ticket-lookup-label">เลขที่คำสั่งซื้อ</span>
+                          <strong className="ticket-lookup-id-value">{ticketLookupHit.order.orderNumber}</strong>
+                        </div>
+                        <div className="ticket-lookup-field">
+                          <span className="ticket-lookup-label">เลขที่ตั๋ว</span>
+                          <strong className="ticket-lookup-id-value">{ticketLookupHit.holder.ticketNumber}</strong>
+                        </div>
+                        <div className="ticket-lookup-field">
+                          <span className="ticket-lookup-label">ชื่อ - นามสกุล</span>
+                          <strong className="ticket-lookup-value">
+                            {ticketLookupHit.holder.firstName} {ticketLookupHit.holder.lastName}
+                          </strong>
+                        </div>
+                        <div className="ticket-lookup-field">
+                          <span className="ticket-lookup-label">Email</span>
+                          <strong className="ticket-lookup-value">{ticketLookupHit.holder.email}</strong>
+                        </div>
+                        <div className="ticket-lookup-field">
+                          <span className="ticket-lookup-label">เบอร์โทรศัพท์</span>
+                          <strong className="ticket-lookup-value">{formatTicketPhoneDisplay(ticketLookupHit.holder.phone)}</strong>
+                        </div>
+                        <div className="ticket-lookup-field">
+                          <span className="ticket-lookup-label">ปีที่จบการศึกษา</span>
+                          <strong className="ticket-lookup-value">{ticketLookupHit.holder.graduationYear}</strong>
+                        </div>
+                      </div>
+                    </section>
+
+                    {/* กล่องขวา 310px: แสดงสิทธิ์จริงของแพ็กเกจใบนั้นจาก state.packages ไม่ hardcode */}
+                    <section className="ticket-lookup-card" aria-label="สิทธิ์ที่ได้รับในแพ็กเกจ">
+                      <h2 className="ticket-lookup-title ticket-lookup-benefits-title">สิทธิ์ที่ได้รับในแพ็กเกจ</h2>
+                      {ticketLookupPkg && ticketLookupPkg.benefits.length > 0 ? (
+                        <ul className="ticket-lookup-benefits">
+                          {ticketLookupPkg.benefits.map((b, i) => (
+                            <li key={`${ticketLookupPkg.id}-${i}`} className={b.bold ? "is-bold" : undefined}>
+                              {b.text}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="ticket-lookup-benefits-empty">ไม่ได้ระบุ</p>
+                      )}
+                    </section>
+                  </div>
+
+                  {/* กล่องเส้นประด้านล่าง: สถานะ 3 และ 4 ต่างกันเฉพาะข้อความและปลายทางปุ่มหลัก */}
+                  <section className="ticket-lookup-profile-cta" aria-label="สถานะข้อมูลธุรกิจ">
+                    <div className="ticket-lookup-profile-cta-text">
+                      <strong className="ticket-lookup-profile-cta-title">
+                        {isTicketLookupProfileFilled ? "กรอกข้อมูลเสร็จสิ้น" : "ยังไม่ได้กรอกข้อมูลธุรกิจ"}
+                      </strong>
+                      <p className="ticket-lookup-profile-cta-desc">
+                        {isTicketLookupProfileFilled
+                          ? "ดูข้อมูลธุรกิจที่บันทึกไว้และผลการจับคู่ของคุณ"
+                          : "กรอกข้อมูลเพื่อให้ผู้ดูแลระบบพิจารณาจับคู่ทางธุรกิจให้คุณ"}
+                      </p>
+                    </div>
+                    {isTicketLookupProfileFilled ? (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => {
+                          const prefill = {
+                            ticketNumber: ticketLookupHit.holder.ticketNumber ?? "",
+                            phone: ticketLookupHit.holder.phone,
+                          };
+                          if (onGoMatchLookup) onGoMatchLookup(prefill);
+                          else onGoMatching("match", prefill);
+                        }}
+                      >
+                        ตรวจสอบข้อมูลการจับคู่ทางธุรกิจ
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() =>
+                          onGoMatching("ticket", {
+                            ticketNumber: ticketLookupHit.holder.ticketNumber ?? "",
+                            phone: ticketLookupHit.holder.phone,
+                          })
+                        }
+                      >
+                        กรอกข้อมูลธุรกิจ →
+                      </button>
+                    )}
+                  </section>
+                </>
+              )}
             </div>
-          )}
-
-          {ticketSearched && ticketHit && (
-            <Card className="mt-card">
-              <div className="card-head">
-                <div>
-                  <Badge tone="ok">พบข้อมูลตั๋วเข้างาน</Badge>
-                  <h2 style={{ marginTop: "0.45rem", marginBottom: 0 }}>{ticketHit.holder.ticketNumber}</h2>
-                </div>
-                <Badge tone="navy">{ticketHit.order.items.map((i) => i.packageName).join(", ")}</Badge>
-              </div>
-
-              <div className="summary-inset" style={{ maxWidth: "none", margin: "0.75rem 0 1.15rem" }}>
-                <div className="summary-inset-row"><span>เลขที่คำสั่งซื้อ</span><b>{ticketHit.order.orderNumber}</b></div>
-                <div className="summary-inset-row"><span>ชื่อ-นามสกุล</span><b>{ticketHit.holder.firstName} {ticketHit.holder.lastName}</b></div>
-                <div className="summary-inset-row"><span>Email</span><b>{ticketHit.holder.email}</b></div>
-                <div className="summary-inset-row"><span>เบอร์โทรศัพท์</span><b>{ticketHit.holder.phone}</b></div>
-                <div className="summary-inset-row"><span>ปีที่จบการศึกษา</span><b>พ.ศ. {ticketHit.holder.graduationYear}</b></div>
-                <div className="summary-inset-row">
-                  <span>สถานะโปรไฟล์จับคู่ธุรกิจ</span>
-                  <Badge tone={ticketProfile ? "ok" : "neutral"}>{ticketProfile ? "กรอกแล้ว" : "ยังไม่ได้กรอกข้อมูล"}</Badge>
-                </div>
-              </div>
-
-              <h3>สิทธิ์ที่จะได้รับของแพ็กเกจ</h3>
-              <ul>
-                {ticketHit.order.items.map((item) => {
-                  const pkg = state.packages.find((p) => p.id === item.packageId);
-                  return pkg?.benefits.map((b, i) => (
-                    <li key={`${item.packageId}-${i}`} style={{ fontWeight: b.bold ? 700 : 400 }}>{b.text}</li>
-                  ));
-                })}
-              </ul>
-              <div className="actions-row">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() =>
-                    onGoMatching(ticketProfile ? "match" : "ticket", {
-                      ticketNumber: ticketHit.holder.ticketNumber!,
-                      phone: ticketHit.holder.phone,
-                    })
-                  }
-                >
-                  {ticketProfile ? "ตรวจสอบข้อมูลการจับคู่ทางธุรกิจ →" : "กรอกข้อมูลธุรกิจ →"}
-                </button>
-              </div>
-            </Card>
           )}
         </>
       )}
