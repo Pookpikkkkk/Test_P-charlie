@@ -13,23 +13,56 @@ import { randomCode } from "@/lib/format";
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 
+/** สุ่มรหัส 10 ตัวด้วย randomCode() ตามกฎของระบบ โดยวนลูปจนไม่ซ้ำกับรหัสที่ใช้แล้วในชุด seed เดียวกัน (เหมือน createOrder/approvePayment) */
+function uniqueSeedCode(used: Set<string>): string {
+  let code = randomCode();
+  while (used.has(code)) code = randomCode();
+  used.add(code);
+  return code;
+}
+
 /** รหัสสุ่ม 10 ตัวของข้อมูลตัวอย่าง (สุ่มครั้งเดียวต่อการโหลด — คำสั่งซื้อ/หลักฐาน/โปรไฟล์ที่อ้างถึงกันใช้ค่าเดียวกัน)
  *  ฟอร์แมตเดียวกับ Figma เช่น PCK7M3Q9XR / MFT9H5X6BN */
+const seedUsedCodes = new Set<string>();
 const SEED = {
-  order1: randomCode(),
-  order2: randomCode(),
-  order3: randomCode(),
-  order4: randomCode(),
-  order5: randomCode(),
-  order6: randomCode(),
-  order7: randomCode(),
-  ticket2a: randomCode(),
-  ticket2b: randomCode(),
-  ticket2c: randomCode(),
-  ticket3a: randomCode(),
-  ticket4a: randomCode(),
-  ticket4b: randomCode(),
+  order1: uniqueSeedCode(seedUsedCodes),
+  order2: uniqueSeedCode(seedUsedCodes),
+  order3: uniqueSeedCode(seedUsedCodes),
+  order4: uniqueSeedCode(seedUsedCodes),
+  order5: uniqueSeedCode(seedUsedCodes),
+  order6: uniqueSeedCode(seedUsedCodes),
+  order7: uniqueSeedCode(seedUsedCodes),
+  order8: uniqueSeedCode(seedUsedCodes),
+  order9: uniqueSeedCode(seedUsedCodes),
+  order10: uniqueSeedCode(seedUsedCodes),
+  order11: uniqueSeedCode(seedUsedCodes),
+  order12: uniqueSeedCode(seedUsedCodes),
+  order13: uniqueSeedCode(seedUsedCodes),
+  order14: uniqueSeedCode(seedUsedCodes),
+  order15: uniqueSeedCode(seedUsedCodes),
+  order16: uniqueSeedCode(seedUsedCodes),
+  ticket2a: uniqueSeedCode(seedUsedCodes),
+  ticket2b: uniqueSeedCode(seedUsedCodes),
+  ticket2c: uniqueSeedCode(seedUsedCodes),
+  ticket3a: uniqueSeedCode(seedUsedCodes),
+  ticket4a: uniqueSeedCode(seedUsedCodes),
+  ticket4b: uniqueSeedCode(seedUsedCodes),
+  ticketVipNew: uniqueSeedCode(seedUsedCodes),
+  ticketPremiumNew: uniqueSeedCode(seedUsedCodes),
 };
+
+/** id ของออเดอร์ตัวอย่างเสริม 9 รายการ (ให้ store.tsx ใช้เติมเฉพาะรายการใหม่เข้า localStorage เดิม โดยไม่ล้างข้อมูลทดสอบเดิม) */
+export const EXTRA_SEED_ORDER_IDS: readonly string[] = [
+  "ord-demo-await-2",
+  "ord-demo-await-3",
+  "ord-demo-review-3",
+  "ord-demo-approved-vip",
+  "ord-demo-approved-premium-2",
+  "ord-demo-rejected-2",
+  "ord-demo-rejected-3",
+  "ord-demo-cancelled-2",
+  "ord-demo-cancelled-3",
+];
 
 /** ข้อมูลจำลองสำหรับ Prototype (แทนที่ได้เมื่อเชื่อม Firebase จริง) */
 export function createSeedState(): AppState {
@@ -199,6 +232,166 @@ export function createSeedState(): AppState {
       createdAtMs: now - 26 * HOUR,
       updatedAtMs: now - 25 * HOUR,
     },
+    // ---------- ออเดอร์ตัวอย่างเสริม 9 รายการ (ต่อท้ายเพื่อไม่เปลี่ยนลำดับ/ค่า prefill เดิม) ให้ทุกสถานะมีอย่างน้อย 3 รายการ ----------
+    // กลุ่มรอการชำระเงิน (+2 = 3 รายการ): มีเวลานับถอยหลังในอนาคต ไม่มีเลขตั๋วและยังไม่มีหลักฐานชำระเงิน กดชำระเงินต่อได้จริง
+    {
+      id: "ord-demo-await-2",
+      orderNumber: SEED.order8,
+      status: ORDER_STATUS.AWAITING_PAYMENT,
+      buyer: { firstName: "ปวีณา", lastName: "ตั้งใจ", email: "paween@example.com", phone: "0901234567" },
+      items: [{ packageId: "pkg-vip", packageName: "VIP", quantity: 1, unitPrice: 1499 }],
+      ticketHolders: [
+        { firstName: "ปวีณา", lastName: "ตั้งใจ", email: "paween@example.com", phone: "0901234567", graduationYear: 2561 },
+      ],
+      totalAmount: 1499,
+      paymentDeadlineAtMs: now + 20 * MIN,
+      quotaDeducted: false,
+      quotaReturned: false,
+      createdAtMs: now - 10 * MIN,
+      updatedAtMs: now - 10 * MIN,
+    },
+    {
+      id: "ord-demo-await-3",
+      orderNumber: SEED.order9,
+      status: ORDER_STATUS.AWAITING_PAYMENT,
+      buyer: { firstName: "ธีรเดช", lastName: "วงศ์ใหญ่", email: "theeradech@example.com", phone: "0912345678" },
+      items: [{ packageId: "pkg-standard", packageName: "STANDARD", quantity: 2, unitPrice: 499 }],
+      ticketHolders: [
+        { firstName: "ธีรเดช", lastName: "วงศ์ใหญ่", email: "theeradech@example.com", phone: "0912345678", graduationYear: 2557 },
+        { firstName: "มาลี", lastName: "วงศ์ใหญ่", email: "malee@example.com", phone: "0912345600", graduationYear: 2563 },
+      ],
+      totalAmount: 998,
+      paymentDeadlineAtMs: now + 28 * MIN,
+      quotaDeducted: false,
+      quotaReturned: false,
+      createdAtMs: now - 2 * MIN,
+      updatedAtMs: now - 2 * MIN,
+    },
+    // กลุ่มตรวจสอบการชำระเงิน (+1 = 3 รายการ): ส่งสลิปครั้งแรก ตัดโควต้าแล้ว มี proof รอตรวจ ยังไม่มีเลขตั๋ว
+    {
+      id: "ord-demo-review-3",
+      orderNumber: SEED.order10,
+      status: ORDER_STATUS.PAYMENT_REVIEW,
+      buyer: { firstName: "กนกวรรณ", lastName: "ใจตรง", email: "kanokwan@example.com", phone: "0923456789" },
+      items: [
+        { packageId: "pkg-premium", packageName: "PREMIUM", quantity: 1, unitPrice: 799 },
+        { packageId: "pkg-standard", packageName: "STANDARD", quantity: 1, unitPrice: 499 },
+      ],
+      ticketHolders: [
+        { firstName: "กนกวรรณ", lastName: "ใจตรง", email: "kanokwan@example.com", phone: "0923456789", graduationYear: 2554 },
+        { firstName: "รชต", lastName: "ใจตรง", email: "ratchata@example.com", phone: "0923456700", graduationYear: 2562 },
+      ],
+      totalAmount: 1298,
+      quotaDeducted: true,
+      quotaReturned: false,
+      createdAtMs: now - 60 * MIN,
+      updatedAtMs: now - 30 * MIN,
+    },
+    // กลุ่มชำระเงินสำเร็จ (+2 = ตั๋วรวม 4 ใบ): ออกเลขตั๋วสุ่ม 10 ตัวแล้ว และยังไม่มี businessProfiles (สถานะยังไม่เคยกรอกข้อมูล)
+    // ใบที่ 1 เป็นแพ็กเกจ VIP และใบที่ 2 เป็น Premium เพื่อทดสอบป้ายแพ็กเกจและสิทธิ์จริงของทั้งสองแพ็กเกจ
+    {
+      id: "ord-demo-approved-vip",
+      orderNumber: SEED.order11,
+      status: ORDER_STATUS.PAYMENT_APPROVED,
+      buyer: { firstName: "เบญจวรรณ", lastName: "รุ่งโรจน์", email: "benjawan@example.com", phone: "0934567890" },
+      items: [{ packageId: "pkg-vip", packageName: "VIP", quantity: 1, unitPrice: 1499 }],
+      ticketHolders: [
+        { firstName: "เบญจวรรณ", lastName: "รุ่งโรจน์", email: "benjawan@example.com", phone: "0934567890", graduationYear: 2559, ticketNumber: SEED.ticketVipNew },
+      ],
+      totalAmount: 1499,
+      quotaDeducted: true,
+      quotaReturned: false,
+      approvedAtMs: now - 90 * MIN,
+      createdAtMs: now - 2 * HOUR,
+      updatedAtMs: now - 90 * MIN,
+    },
+    {
+      id: "ord-demo-approved-premium-2",
+      orderNumber: SEED.order12,
+      status: ORDER_STATUS.PAYMENT_APPROVED,
+      buyer: { firstName: "ศุภชัย", lastName: "แสงทอง", email: "supachai@example.com", phone: "0945678901" },
+      items: [{ packageId: "pkg-premium", packageName: "PREMIUM", quantity: 1, unitPrice: 799 }],
+      ticketHolders: [
+        { firstName: "ศุภชัย", lastName: "แสงทอง", email: "supachai@example.com", phone: "0945678901", graduationYear: 2552, ticketNumber: SEED.ticketPremiumNew },
+      ],
+      totalAmount: 799,
+      quotaDeducted: true,
+      quotaReturned: false,
+      approvedAtMs: now - 70 * MIN,
+      createdAtMs: now - 100 * MIN,
+      updatedAtMs: now - 70 * MIN,
+    },
+    // กลุ่มตรวจสอบการชำระเงินไม่ผ่าน (+2 = 3 รายการ): คืนโควต้าแล้ว มีเหตุผลปฏิเสธจาก STATIC_OPTIONS และเวลาส่งใหม่ในอนาคต 48 ชม.
+    {
+      id: "ord-demo-rejected-2",
+      orderNumber: SEED.order13,
+      status: ORDER_STATUS.PAYMENT_REJECTED,
+      buyer: { firstName: "ชนิดา", lastName: "ประเสริฐ", email: "chanida@example.com", phone: "0956789012" },
+      items: [{ packageId: "pkg-premium", packageName: "PREMIUM", quantity: 2, unitPrice: 799 }],
+      ticketHolders: [
+        { firstName: "ชนิดา", lastName: "ประเสริฐ", email: "chanida@example.com", phone: "0956789012", graduationYear: 2558 },
+        { firstName: "สมหญิง", lastName: "ประเสริฐ", email: "somying@example.com", phone: "0956789100", graduationYear: 2558 },
+      ],
+      totalAmount: 1598,
+      rejectionReason: STATIC_OPTIONS.rejectionReasons[0],
+      quotaDeducted: true,
+      quotaReturned: true,
+      resubmitDeadlineAtMs: now + 40 * HOUR,
+      createdAtMs: now - 9 * HOUR,
+      updatedAtMs: now - 8 * HOUR,
+    },
+    {
+      id: "ord-demo-rejected-3",
+      orderNumber: SEED.order14,
+      status: ORDER_STATUS.PAYMENT_REJECTED,
+      buyer: { firstName: "วรพล", lastName: "ชัยชนะ", email: "warapol@example.com", phone: "0967890123" },
+      items: [{ packageId: "pkg-vip", packageName: "VIP", quantity: 1, unitPrice: 1499 }],
+      ticketHolders: [
+        { firstName: "วรพล", lastName: "ชัยชนะ", email: "warapol@example.com", phone: "0967890123", graduationYear: 2553 },
+      ],
+      totalAmount: 1499,
+      rejectionReason: STATIC_OPTIONS.rejectionReasons[2],
+      quotaDeducted: true,
+      quotaReturned: true,
+      resubmitDeadlineAtMs: now + 46 * HOUR,
+      createdAtMs: now - 3 * HOUR,
+      updatedAtMs: now - 2 * HOUR,
+    },
+    // กลุ่มยกเลิกคำสั่งซื้อ (+2 = 3 รายการ): คืนโควต้าแล้ว ไม่มีเลขตั๋วและไม่มีหลักฐานชำระเงิน (ตามรูปแบบเดิมของ seed)
+    {
+      id: "ord-demo-cancelled-2",
+      orderNumber: SEED.order15,
+      status: ORDER_STATUS.CANCELLED,
+      buyer: { firstName: "รัตนา", lastName: "ศรีนวล", email: "rattana@example.com", phone: "0978901234" },
+      items: [{ packageId: "pkg-standard", packageName: "STANDARD", quantity: 1, unitPrice: 499 }],
+      ticketHolders: [
+        { firstName: "รัตนา", lastName: "ศรีนวล", email: "rattana@example.com", phone: "0978901234", graduationYear: 2560 },
+      ],
+      totalAmount: 499,
+      quotaDeducted: false,
+      quotaReturned: true,
+      createdAtMs: now - 30 * HOUR,
+      updatedAtMs: now - 29 * HOUR,
+    },
+    {
+      id: "ord-demo-cancelled-3",
+      orderNumber: SEED.order16,
+      status: ORDER_STATUS.CANCELLED,
+      buyer: { firstName: "ภูริช", lastName: "กิจเจริญ", email: "phurich@example.com", phone: "0989012345" },
+      items: [
+        { packageId: "pkg-premium", packageName: "PREMIUM", quantity: 1, unitPrice: 799 },
+        { packageId: "pkg-vip", packageName: "VIP", quantity: 1, unitPrice: 1499 },
+      ],
+      ticketHolders: [
+        { firstName: "ภูริช", lastName: "กิจเจริญ", email: "phurich@example.com", phone: "0989012345", graduationYear: 2551 },
+        { firstName: "นภา", lastName: "กิจเจริญ", email: "napa@example.com", phone: "0989012300", graduationYear: 2556 },
+      ],
+      totalAmount: 2298,
+      quotaDeducted: false,
+      quotaReturned: true,
+      createdAtMs: now - 20 * HOUR,
+      updatedAtMs: now - 19 * HOUR,
+    },
   ];
 
   const proofs: PaymentProofRecord[] = [
@@ -254,6 +447,64 @@ export function createSeedState(): AppState {
       uploadedAtMs: now - 5 * HOUR,
       reviewResult: "ปฏิเสธ",
       reviewReason: STATIC_OPTIONS.rejectionReasons[1],
+    },
+    // หลักฐานชำระเงินของออเดอร์ตัวอย่างเสริม (เฉพาะออเดอร์ที่เข้าสู่ขั้นตอนชำระเงินแล้ว 5 ใบ ออเดอร์ละ 1 proof)
+    // รอตรวจ 1 ใบ (PDF ไม่มี reviewResult เพื่อให้ Admin กดอนุมัติ/ปฏิเสธได้), อนุมัติแล้ว 2 ใบ และปฏิเสธแล้ว 2 ใบ
+    {
+      id: "pf-demo-review-3",
+      orderId: "ord-demo-review-3",
+      orderNumber: SEED.order10,
+      fileName: "slip-kanokwan-1298.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 610_000,
+      previewUrl: "/slip-demo.png",
+      uploadedAtMs: now - 30 * MIN,
+    },
+    {
+      id: "pf-demo-approved-vip",
+      orderId: "ord-demo-approved-vip",
+      orderNumber: SEED.order11,
+      fileName: "slip-benjawan-1499.png",
+      mimeType: "image/png",
+      sizeBytes: 520_000,
+      previewUrl: "/slip-demo.png",
+      uploadedAtMs: now - 100 * MIN,
+      reviewResult: "อนุมัติ",
+    },
+    {
+      id: "pf-demo-approved-premium-2",
+      orderId: "ord-demo-approved-premium-2",
+      orderNumber: SEED.order12,
+      fileName: "slip-supachai-799.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 495_000,
+      previewUrl: "/slip-demo.png",
+      uploadedAtMs: now - 90 * MIN,
+      reviewResult: "อนุมัติ",
+    },
+    {
+      id: "pf-demo-rejected-2",
+      orderId: "ord-demo-rejected-2",
+      orderNumber: SEED.order13,
+      fileName: "slip-chanida-1598.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 700_000,
+      previewUrl: "/slip-demo.png",
+      uploadedAtMs: now - 8 * HOUR - 30 * MIN,
+      reviewResult: "ปฏิเสธ",
+      reviewReason: STATIC_OPTIONS.rejectionReasons[0],
+    },
+    {
+      id: "pf-demo-rejected-3",
+      orderId: "ord-demo-rejected-3",
+      orderNumber: SEED.order14,
+      fileName: "slip-warapol-1499.png",
+      mimeType: "image/png",
+      sizeBytes: 830_000,
+      previewUrl: "/slip-demo.png",
+      uploadedAtMs: now - 2 * HOUR - 30 * MIN,
+      reviewResult: "ปฏิเสธ",
+      reviewReason: STATIC_OPTIONS.rejectionReasons[2],
     },
   ];
 

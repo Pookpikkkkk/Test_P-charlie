@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { createSeedState } from "@/lib/seed";
+import { EXTRA_SEED_ORDER_IDS, createSeedState } from "@/lib/seed";
 import { fmtShortDateTime, fmtThaiLong, randomCode } from "@/lib/format";
 import {
   MATCH_STATUS,
@@ -68,7 +68,30 @@ function loadState(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as AppState;
-      if (parsed.packages && parsed.orders && parsed.masterCategories) return parsed;
+      if (parsed.packages && parsed.orders && parsed.masterCategories) {
+        // เติมเฉพาะออเดอร์ตัวอย่างเสริม 9 รายการ (และ proof ของออเดอร์ที่เติม) ที่ยังไม่มีในเครื่องเข้า state เดิม
+        // ใช้ id เป็นตัวเทียบ จึงไม่เขียนทับข้อมูลเดิมที่ผู้ใช้ทดสอบแก้ไว้ และรีโหลดซ้ำกี่ครั้งก็ไม่เพิ่มซ้ำ (idempotent)
+        const seedState = createSeedState();
+        const missingOrders = seedState.orders.filter(
+          (o) =>
+            EXTRA_SEED_ORDER_IDS.includes(o.id) &&
+            !parsed.orders.some((existing) => existing.id === o.id),
+        );
+        if (missingOrders.length === 0) return parsed;
+
+        const missingOrderIds = new Set(missingOrders.map((o) => o.id));
+        const currentProofs = Array.isArray(parsed.proofs) ? parsed.proofs : [];
+        const missingProofs = seedState.proofs.filter(
+          (p) =>
+            missingOrderIds.has(p.orderId) &&
+            !currentProofs.some((existing) => existing.id === p.id),
+        );
+        return {
+          ...parsed,
+          orders: [...parsed.orders, ...missingOrders],
+          proofs: [...currentProofs, ...missingProofs],
+        };
+      }
     }
   } catch {
     /* ignore corrupted storage */
