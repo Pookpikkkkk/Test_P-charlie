@@ -2364,10 +2364,14 @@ tbody tr:hover { background: #fafbfd; }
   flex-direction: column;
   gap: 0.1rem;
 }
-.detail-grid > div span {
+.detail-grid > div > span:not(.badge) {
   font-size: 0.78rem;
   color: var(--muted);
   font-weight: 600;
+}
+.detail-grid > div .badge {
+  align-self: flex-start;
+  margin-top: 0.15rem;
 }
 .detail-grid > div b {
   font-size: 0.94rem;

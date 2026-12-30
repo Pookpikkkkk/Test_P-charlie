@@ -200,11 +200,15 @@ export function AdminProofReview({
             {/* Column 2: Order Details + Ticket List */}
             {active && (
               <div style={{ display: "flex", flexDirection: "column", gap: "1.1rem" }}>
-                <Card title="รายละเอียดคำสั่งซื้อ" className="no-mb" subtitle={`สถานะ: ${ORDER_STATUS.PAYMENT_REVIEW}`}>
+                <Card title="รายละเอียดคำสั่งซื้อ" className="no-mb">
                   <div className="detail-grid">
                     <div>
                       <span>เลขที่คำสั่งซื้อ</span>
                       <b>{active.orderNumber}</b>
+                    </div>
+                    <div>
+                      <span>สถานะคำสั่งซื้อ</span>
+                      <Badge tone={statusTone(active.status)}>{active.status}</Badge>
                     </div>
                     <div>
                       <span>สั่งซื้อเมื่อ</span>
