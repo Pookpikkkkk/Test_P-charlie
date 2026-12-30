@@ -200,15 +200,20 @@ export function AdminProofReview({
             {/* Column 2: Order Details + Ticket List */}
             {active && (
               <div style={{ display: "flex", flexDirection: "column", gap: "1.1rem" }}>
-                <Card title="รายละเอียดคำสั่งซื้อ" className="no-mb">
+                <Card className="no-mb">
+                  <div className="card-head">
+                    <div>
+                      <h2>รายละเอียดคำสั่งซื้อ</h2>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap", marginBottom: 0 }}>
+                        <span className="muted">สถานะคำสั่งซื้อ</span>
+                        <Badge tone={statusTone(active.status)}>{active.status}</Badge>
+                      </div>
+                    </div>
+                  </div>
                   <div className="detail-grid">
                     <div>
                       <span>เลขที่คำสั่งซื้อ</span>
                       <b>{active.orderNumber}</b>
-                    </div>
-                    <div>
-                      <span>สถานะคำสั่งซื้อ</span>
-                      <Badge tone={statusTone(active.status)}>{active.status}</Badge>
                     </div>
                     <div>
                       <span>สั่งซื้อเมื่อ</span>
