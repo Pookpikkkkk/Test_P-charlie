@@ -42,6 +42,8 @@ function Shell() {
   const [adminPage, setAdminPage] = useState<AdminPage>("proof");
   const [proofFocusId, setProofFocusId] = useState<string | null>(null);
   const [lookupKey, setLookupKey] = useState(0);
+  // ตัวนับ key สำหรับรีเซ็ตหน้าประวัติคำสั่งซื้อกลับ SCREEN 1 เมื่อกดเมนูซ้ำขณะเปิดหน้ารายละเอียด
+  const [orderHistoryKey, setOrderHistoryKey] = useState(0);
   const [matchPrefill, setMatchPrefill] = useState<{ ticketNumber: string; phone: string } | null>(null);
   const [resumeOrderId, setResumeOrderId] = useState<string | null>(null);
   const [matchingDone, setMatchingDone] = useState(false);
@@ -138,7 +140,11 @@ function Shell() {
                       ? "active"
                       : ""
                   }
-                  onClick={() => setAdminPage(m.key)}
+                  onClick={() => {
+                    // เมื่อกดเมนูประวัติคำสั่งซื้อซ้ำ ให้เพิ่ม key เพื่อบังคับกลับหน้ารายการ SCREEN 1 เสมอ
+                    if (m.key === "order-history") setOrderHistoryKey((k) => k + 1);
+                    setAdminPage(m.key);
+                  }}
                 >
                   {m.label}
                 </button>
@@ -264,7 +270,9 @@ function Shell() {
             {adminPage === "match-history" && <AdminMatchHistory onGoQueue={() => setAdminPage("admin-matching")} />}
             {adminPage === "packages" && <AdminPackages />}
             {adminPage === "order-history" && (
+              // ผูก key กับ orderHistoryKey เพื่อ remount ล้าง state หน้ารายละเอียด/ตัวกรองเมื่อกดเมนูซ้ำ
               <AdminOrderHistory
+                key={orderHistoryKey}
                 onInspectProof={(orderId) => {
                   setProofFocusId(orderId);
                   setAdminPage("proof");

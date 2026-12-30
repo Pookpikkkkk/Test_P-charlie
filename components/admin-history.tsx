@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Badge, Card, Empty, Field, Modal, Toggle, statusTone } from "@/components/common";
-import { IconEye, IconFileText, IconPlus, IconTrash } from "@/components/icons";
-import { fmtBaht, fmtDateTime } from "@/lib/format";
+import { IconChevronLeft, IconEye, IconFileText, IconPlus, IconTrash } from "@/components/icons";
+import { fmtBaht, fmtDateTime, fmtShortDateTime } from "@/lib/format";
 import {
   ORDER_STATUS,
   STATIC_OPTIONS,
@@ -14,13 +14,39 @@ import {
 import { useApp } from "@/lib/store";
 
 /* =========================================================
-   6.5 ก. ประวัติคำสั่งซื้อ (Figma 572:1271)
+   6.5 ก. ประวัติคำสั่งซื้อ (SCREEN 1–6 แบบหน้าเต็ม ไม่ใช้ Modal รายละเอียด)
    ========================================================= */
+
+/**
+ * คืนชื่อแพ็กเกจและราคาต่อใบของผู้ถือบัตรตามลำดับใน order.items
+ * รองรับคำสั่งซื้อที่ซื้อหลายแพ็กเกจปนกัน โดยผู้ถือบัตรเรียงตามจำนวนที่ซื้อของแต่ละรายการสินค้า
+ */
+function holderPackageAt(order: OrderRecord, holderIndex: number): { name: string; price: number } {
+  let cursor = 0;
+  for (const item of order.items) {
+    if (holderIndex < cursor + item.quantity) {
+      return { name: item.packageName, price: item.unitPrice };
+    }
+    cursor += item.quantity;
+  }
+  // เผื่อข้อมูลผู้ถือบัตรเกินจำนวนใน items ให้ fallback รายการแรกแทนการ throw error
+  return { name: order.items[0]?.packageName ?? "-", price: order.items[0]?.unitPrice ?? 0 };
+}
+
 export function AdminOrderHistory({ onInspectProof }: { onInspectProof: (orderId: string) => void }) {
   const { state } = useApp();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
-  const [detail, setDetail] = useState<OrderRecord | null>(null);
+  // เก็บ id ของคำสั่งซื้อที่เปิดดูรายละเอียดแบบหน้าเต็ม (SCREEN 3–6) แทนการเปิด Modal เดิม
+  const [detailId, setDetailId] = useState<string | null>(null);
+
+  // ดึงข้อมูลคำสั่งซื้อล่าสุดจาก state ตาม id เพื่อให้สถานะ/เหตุผลอัปเดตตามจริง และ fallback เป็น null หากไม่พบรายการ
+  const detail = detailId ? state.orders.find((o) => o.id === detailId) ?? null : null;
+
+  // เลื่อนมุมมองกลับขึ้นบนสุดเมื่อเปลี่ยนระหว่างหน้ารายการ (SCREEN 1) กับหน้ารายละเอียดเต็มจอ (SCREEN 3–6)
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [detailId]);
 
   const filtered = useMemo(
     () =>
@@ -35,8 +61,128 @@ export function AdminOrderHistory({ onInspectProof }: { onInspectProof: (orderId
     [state.orders, query, status],
   );
 
+  // หน้ารายละเอียดคำสั่งซื้อแบบหน้าเต็ม (SCREEN 3–6): ไม่ใช้ Modal และไม่แสดงตารางรายการซ้อนด้านหลัง
+  if (detail) {
+    const isRejected = detail.status === ORDER_STATUS.PAYMENT_REJECTED;
+    const isApproved = detail.status === ORDER_STATUS.PAYMENT_APPROVED;
+    // กล่องหลักฐานแสดงเฉพาะ SCREEN 4 (ชำระเงินสำเร็จ) และ SCREEN 5 (ชำระเงินไม่ผ่าน) ตาม spec
+    const showProofBox = isApproved || isRejected;
+    // ใช้หลักฐานล่าสุดของคำสั่งซื้อนี้จาก state.proofs (เวลาอัปโหลดมากที่สุด)
+    const latestProof = state.proofs
+      .filter((p) => p.orderId === detail.id)
+      .sort((a, b) => b.uploadedAtMs - a.uploadedAtMs)[0];
+
+    return (
+      <div className="order-detail-scope">
+        {/* 1. แถวหัวเรื่อง: ไอคอน < ไร้กรอบ/ไร้ข้อความอยู่นอกแนวกล่องทางซ้าย + หัวเรื่อง + ป้ายสถานะ */}
+        <div className="order-detail-heading">
+          <button
+            type="button"
+            className="order-detail-back"
+            aria-label="กลับไปหน้าประวัติคำสั่งซื้อ"
+            onClick={() => setDetailId(null)}
+          >
+            <IconChevronLeft size={24} />
+          </button>
+          <h1>คำสั่งซื้อ #{detail.orderNumber}</h1>
+          <Badge tone={statusTone(detail.status)}>{detail.status}</Badge>
+        </div>
+
+        {/* 2. กล่องรายละเอียดผู้สั่งซื้อ 1 แถว 4 คอลัมน์ ลำดับตาม spec */}
+        <Card title="รายละเอียดผู้สั่งซื้อ">
+          <div className="order-detail-buyer-grid">
+            <div>
+              <span>วันที่และเวลาสั่งซื้อ</span>
+              <b>{fmtShortDateTime(detail.createdAtMs)}</b>
+            </div>
+            <div>
+              <span>อีเมลรับแจ้งผล</span>
+              <b>{detail.buyer.email}</b>
+            </div>
+            <div>
+              <span>ผู้สั่งซื้อ</span>
+              <b>{detail.buyer.firstName} {detail.buyer.lastName}</b>
+            </div>
+            <div>
+              <span>เบอร์โทรศัพท์</span>
+              <b>{detail.buyer.phone}</b>
+            </div>
+          </div>
+        </Card>
+
+        {/* 3. กล่องจำนวนตั๋วเข้างาน: แสดงครบทุกแถว ไม่จำกัดความสูงและไม่เลื่อนย่อ */}
+        <Card title={`จำนวนตั๋วเข้างาน (${detail.ticketHolders.length} รายการ)`}>
+          <div className="order-detail-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ผู้ถือบัตร</th>
+                  <th>อีเมลผู้ถือบัตร</th>
+                  <th>แพ็กเกจ</th>
+                  <th style={{ textAlign: "right" }}>ราคา (บาท)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {detail.ticketHolders.map((h, idx) => {
+                  const pkg = holderPackageAt(detail, idx);
+                  return (
+                    <tr key={`${h.email}-${idx}`}>
+                      <td>{idx + 1}</td>
+                      <td>{h.firstName} {h.lastName}</td>
+                      <td>{h.email}</td>
+                      <td>{pkg.name}</td>
+                      <td style={{ textAlign: "right" }}>{pkg.price.toLocaleString("th-TH")}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        {/* 4. กล่องหลักฐานการชำระเงิน เฉพาะ SCREEN 4 และ 5 อยู่ในกรอบเส้นประ */}
+        {showProofBox && (
+          <Card title="หลักฐานการชำระเงิน">
+            <div className="order-proof-dropzone">
+              {isRejected && (
+                <div className="order-proof-reason">
+                  <b>เหตุผลการปฏิเสธ</b>
+                  <div>{detail.rejectionReason || "ยอดเงินในสลิปไม่ตรงกับยอดคำสั่งซื้อ"}</div>
+                </div>
+              )}
+              {latestProof ? (
+                <>
+                  {latestProof.previewUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img className="order-proof-img" src={latestProof.previewUrl} alt={latestProof.fileName} />
+                  ) : (
+                    /* กรณีไฟล์ PDF หรือไม่มี previewUrl แสดงชื่อไฟล์และขนาดแทนรูปพรีวิว */
+                    <div className="order-proof-file">
+                      <IconFileText size={44} />
+                      <div className="order-proof-file-name">{latestProof.fileName}</div>
+                      <div className="small">
+                        {latestProof.mimeType} · {(latestProof.sizeBytes / 1024).toFixed(0)} KB
+                      </div>
+                    </div>
+                  )}
+                  <div className="order-proof-uploaded">
+                    อัปโหลดเมื่อ : {fmtShortDateTime(latestProof.uploadedAtMs)}
+                  </div>
+                </>
+              ) : (
+                <Empty>ไม่พบไฟล์หลักฐาน</Empty>
+              )}
+            </div>
+          </Card>
+        )}
+      </div>
+    );
+  }
+
+  // SCREEN 1: หน้ารายการคำสั่งซื้อพร้อมตัวกรองและตารางสถานะ
   return (
-    <>
+    <div className="order-history-scope">
       <div className="page-head">
         <div>
           <h1>ประวัติคำสั่งซื้อ</h1>
@@ -44,14 +190,23 @@ export function AdminOrderHistory({ onInspectProof }: { onInspectProof: (orderId
         </div>
       </div>
 
-      <div className="filter-bar">
+      {/* แถวตัวกรองชิดซ้าย: ช่องค้นหา 272px และ dropdown สถานะ 128px พร้อมปุ่มล้างตัวกรองตาม DS */}
+      <div className="order-history-filter">
+        <label htmlFor="order-history-search" className="sr-only">ค้นหาเลขที่คำสั่งซื้อ/ ชื่อผู้สั่งซื้อ</label>
         <input
-          placeholder="ค้นหาเลขที่คำสั่งซื้อ / ชื่อผู้สั่งซื้อ"
+          id="order-history-search"
+          type="text"
+          placeholder="ค้นหาเลขที่คำสั่งซื้อ/ ชื่อผู้สั่งซื้อ"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">สถานะคำสั่งซื้อทั้งหมด</option>
+        <label htmlFor="order-history-status" className="sr-only">สถานะคำสั่งซื้อ</label>
+        <select
+          id="order-history-status"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          <option value="">สถานะคำสั่งซื้อ</option>
           {Object.values(ORDER_STATUS).map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
@@ -66,141 +221,65 @@ export function AdminOrderHistory({ onInspectProof }: { onInspectProof: (orderId
       {filtered.length === 0 ? (
         <Empty>ไม่พบข้อมูลที่ค้นหา</Empty>
       ) : (
-        <div className="table-surface">
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>เลขที่คำสั่งซื้อ</th>
-                  <th>ผู้สั่งซื้อ</th>
-                  <th style={{ textAlign: "right" }}>ยอดรวม</th>
-                  <th>วันที่สั่งซื้อ</th>
-                  <th>สถานะ</th>
-                  <th>จัดการ</th>
+        /* ตารางมีเฉพาะเส้นแนวนอน แสดงครบทุกแถว ไม่มีกรอบรอบนอก */
+        <div className="order-history-table">
+          <table>
+            <colgroup>
+              <col style={{ width: "16%" }} />
+              <col style={{ width: "21%" }} />
+              <col style={{ width: "17%" }} />
+              <col style={{ width: "15%" }} />
+              <col style={{ width: "18%" }} />
+              <col style={{ width: "13%" }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>เลขที่คำสั่งซื้อ</th>
+                <th>ผู้สั่งซื้อ</th>
+                <th style={{ textAlign: "center" }}>ยอดรวม</th>
+                <th style={{ textAlign: "center" }}>วันที่สั่งซื้อ</th>
+                <th>สถานะ</th>
+                <th style={{ textAlign: "center" }}>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((o) => (
+                <tr key={o.id}>
+                  <td><b>{o.orderNumber}</b></td>
+                  <td>{o.buyer.firstName} {o.buyer.lastName}</td>
+                  <td style={{ textAlign: "center" }}>{fmtBaht(o.totalAmount)}</td>
+                  <td style={{ textAlign: "center" }}>{fmtShortDateTime(o.createdAtMs)}</td>
+                  <td><Badge tone={statusTone(o.status)}>{o.status}</Badge></td>
+                  <td style={{ textAlign: "center" }}>
+                    {o.status === ORDER_STATUS.PAYMENT_REVIEW ? (
+                      /* รายการรอตรวจสอบแสดงเฉพาะปุ่มตรวจสอบหลักฐาน พาไปยัง flow เมนูตรวจสอบหลักฐานพร้อมเลือกใบนี้ */
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-ghost"
+                        onClick={() => onInspectProof(o.id)}
+                      >
+                        ตรวจสอบหลักฐาน
+                      </button>
+                    ) : (
+                      /* สถานะอื่นแสดงเฉพาะไอคอนตาเพื่อเปิดหน้ารายละเอียด SCREEN 3–6 แบบหน้าเต็ม */
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="ดูรายละเอียด"
+                        aria-label={`ดูรายละเอียด ${o.orderNumber}`}
+                        onClick={() => setDetailId(o.id)}
+                      >
+                        <IconEye size={18} />
+                      </button>
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {filtered.map((o) => (
-                  <tr key={o.id}>
-                    <td><b>{o.orderNumber}</b></td>
-                    <td>{o.buyer.firstName} {o.buyer.lastName}</td>
-                    <td style={{ textAlign: "right" }}><b>{fmtBaht(o.totalAmount)}</b></td>
-                    <td>{fmtDateTime(o.createdAtMs)}</td>
-                    <td><Badge tone={statusTone(o.status)}>{o.status}</Badge></td>
-                    <td>
-                      <div className="row-actions">
-                        {o.status === ORDER_STATUS.PAYMENT_REVIEW && (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-ghost"
-                            onClick={() => onInspectProof(o.id)}
-                          >
-                            ตรวจสอบหลักฐาน
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          title="ดูรายละเอียด"
-                          aria-label={`ดูรายละเอียด ${o.orderNumber}`}
-                          onClick={() => setDetail(o)}
-                        >
-                          <IconEye size={18} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
-
-      {detail && (
-        <Modal title={`รายละเอียดคำสั่งซื้อ ${detail.orderNumber}`} onClose={() => setDetail(null)}>
-          <div style={{ marginBottom: "0.9rem" }}>
-            <Badge tone={statusTone(detail.status)}>{detail.status}</Badge>
-          </div>
-          <div className="summary-inset" style={{ maxWidth: "none", margin: "0 0 1rem" }}>
-            <div className="summary-inset-row"><span>เลขที่คำสั่งซื้อ</span><b>{detail.orderNumber}</b></div>
-            <div className="summary-inset-row"><span>ผู้สั่งซื้อ</span><b>{detail.buyer.firstName} {detail.buyer.lastName}</b></div>
-            <div className="summary-inset-row"><span>Email</span><b>{detail.buyer.email}</b></div>
-            <div className="summary-inset-row"><span>เบอร์โทร</span><b>{detail.buyer.phone}</b></div>
-            <div className="summary-inset-row"><span>ยอดรวม</span><b>{fmtBaht(detail.totalAmount)}</b></div>
-            <div className="summary-inset-row"><span>วันที่สั่งซื้อ</span><b>{fmtDateTime(detail.createdAtMs)}</b></div>
-            <div className="summary-inset-row">
-              <span>แพ็กเกจ</span>
-              <b>{detail.items.map((i) => `${i.packageName} × ${i.quantity}`).join(", ")}</b>
-            </div>
-            {detail.approvedAtMs && (
-              <div className="summary-inset-row">
-                <span>วันที่อนุมัติ / ออกตั๋ว</span>
-                <b>{fmtDateTime(detail.approvedAtMs)}</b>
-              </div>
-            )}
-          </div>
-          <h3>ผู้ถือตั๋ว ({detail.ticketHolders.length} รายการ)</h3>
-          <div className="scroll-tickets">
-            <table>
-              <thead>
-                <tr><th>เลขที่ตั๋ว</th><th>ชื่อ-นามสกุล</th><th>Email</th><th>เบอร์โทร</th><th>ปีจบ</th></tr>
-              </thead>
-              <tbody>
-                {detail.ticketHolders.map((h, idx) => (
-                  <tr key={idx}>
-                    <td>{h.ticketNumber ?? "-"}</td>
-                    <td>{h.firstName} {h.lastName}</td>
-                    <td>{h.email}</td>
-                    <td>{h.phone}</td>
-                    <td>{h.graduationYear}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {(() => {
-            const proofs = state.proofs.filter((p) => p.orderId === detail.id);
-            if (proofs.length === 0) return null;
-            return (
-              <div style={{ marginTop: "1rem" }}>
-                <h3>หลักฐานการชำระเงิน ({proofs.length} ครั้ง)</h3>
-                {proofs.map((p) => (
-                  <div className="proof-item" key={p.id}>
-                    <IconFileText size={15} />
-                    <span>{p.fileName} — {fmtDateTime(p.uploadedAtMs)}</span>
-                    {p.reviewResult && (
-                      <Badge tone={p.reviewResult === "อนุมัติ" ? "ok" : "err"}>{p.reviewResult}</Badge>
-                    )}
-                    {p.previewUrl && (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img src={p.previewUrl} alt={p.fileName} className="proof-img" />
-                    )}
-                  </div>
-                ))}
-              </div>
-            );
-          })()}
-          {detail.rejectionReason && (
-            <div className="notice err"><b>เหตุผลการปฏิเสธ:</b> {detail.rejectionReason}</div>
-          )}
-          {detail.status === ORDER_STATUS.PAYMENT_REVIEW && (
-            <div className="actions-row">
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  setDetail(null);
-                  onInspectProof(detail.id);
-                }}
-              >
-                ตรวจสอบหลักฐาน →
-              </button>
-            </div>
-          )}
-        </Modal>
-      )}
-    </>
+    </div>
   );
 }
 

@@ -3808,3 +3808,268 @@ tbody tr:hover { background: #fafbfd; }
     text-align: center;
   }
 }
+
+/* =========================================================
+   Admin ประวัติคำสั่งซื้อ (SCREEN 1–6) — scope เฉพาะหน้านี้เท่านั้น
+   ใช้สี ฟอนต์ Badge และปุ่มตาม Design System โดยคงพิกัดหลักตาม spec
+   ========================================================= */
+
+/* ลบ padding ซ้าย-ขวาของ main เฉพาะตอนแสดงหน้าประวัติ/รายละเอียดคำสั่งซื้อ เพื่อให้คำนวณขอบ 64px และกึ่งกลาง 990px ตรงพิกัดจอ 1280px */
+main.content-admin:has(> .order-history-scope),
+main.content-admin:has(> .order-detail-scope) {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* SCREEN 1: กรอบเนื้อหากว้าง 1152px ชิดซ้ายเว้นขอบซ้าย 64px */
+.order-history-scope {
+  width: 1152px;
+  margin-left: 64px;
+}
+.order-history-scope .page-head {
+  margin-bottom: 20px;
+}
+
+/* แถวตัวกรองชิดซ้ายในบรรทัดเดียว: ช่องค้นหา 272px และ dropdown 128px สูง 44px ตาม DS */
+.order-history-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: nowrap;
+  margin-bottom: 16px;
+}
+.order-history-filter input[type="text"],
+.order-history-filter input:not([type]) {
+  flex: 0 0 272px;
+  width: 272px;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 0.875rem;
+}
+.order-history-filter select {
+  flex: 0 0 128px;
+  width: 128px;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 2px 0 6px;
+  font-size: 0.8125rem;
+}
+.order-history-filter .btn-link {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* ตาราง SCREEN 1: เฉพาะเส้นแนวนอน ไม่มีกรอบรอบนอก/เส้นแนวตั้ง แถวสูง 56px ใช้สัดส่วนคอลัมน์จาก colgroup */
+.order-history-table {
+  width: 100%;
+  background: var(--surface);
+}
+.order-history-table table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.order-history-table th,
+.order-history-table td {
+  height: 56px;
+  padding: 0 6px;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.order-history-table th {
+  background: var(--navy-soft);
+  color: var(--navy);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.order-history-table tbody tr:last-child td {
+  border-bottom: 1px solid var(--border);
+}
+/* ปรับขนาด Badge และปุ่มในตารางให้พอดีคอลัมน์ 18% และ 13% โดยไม่ตัดข้อความและไม่ดันแถวเกิน 56px */
+.order-history-table .badge {
+  font-size: 0.75rem;
+  padding: 0.125rem 0.375rem;
+  gap: 0.25rem;
+  line-height: 1.4;
+}
+.order-history-table .btn-sm {
+  min-height: 36px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+}
+
+/* SCREEN 3–6: คอลัมน์เดียวกว้าง 990px กึ่งกลางหน้าจอ */
+.order-detail-scope {
+  position: relative;
+  width: 990px;
+  max-width: calc(100% - 32px);
+  margin: 0 auto;
+}
+.order-detail-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.order-detail-heading h1 {
+  margin: 0;
+}
+/* ปุ่มย้อนกลับ < แบบไอคอนล้วน ไร้กรอบ ไร้ข้อความ วางซ้ายหัวเรื่องนอกแนวขอบกล่อง 990px */
+.order-detail-back {
+  position: absolute;
+  left: -44px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--navy);
+  cursor: pointer;
+}
+.order-detail-back:hover {
+  color: var(--navy-hover);
+}
+.order-detail-back:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+.order-detail-scope .card {
+  margin-bottom: 16px;
+}
+.order-detail-scope .card:last-child {
+  margin-bottom: 0;
+}
+
+/* กล่องรายละเอียดผู้สั่งซื้อ: 1 แถว 4 คอลัมน์เท่ากัน ป้ายบนค่าล่าง */
+.order-detail-buyer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.order-detail-buyer-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.order-detail-buyer-grid span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.order-detail-buyer-grid b {
+  font-size: 0.9375rem;
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ตารางตั๋วใน SCREEN 3–6: แสดงครบทุกแถว ไม่มี max-height ตัดแถว */
+.order-detail-table {
+  width: 100%;
+  overflow-x: auto;
+}
+.order-detail-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.order-detail-table th,
+.order-detail-table td {
+  padding: 0.7rem 0.75rem;
+}
+
+/* กล่องหลักฐาน SCREEN 4–5: กรอบเส้นประ สลิปกึ่งกลาง ข้อความอัปโหลดชิดขวาล่าง */
+.order-proof-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  border: 1.5px dashed var(--border-input);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.order-proof-reason {
+  align-self: stretch;
+  padding: 12px 16px;
+  border: 1px solid var(--red);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  text-align: left;
+  color: var(--text);
+}
+.order-proof-reason b {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--red);
+}
+.order-proof-img {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.order-proof-file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.order-proof-file-name {
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.order-proof-uploaded {
+  align-self: flex-end;
+  text-align: right;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Responsive เมื่อจอแคบกว่า 1280px (ไม่มีผลที่ viewport 1280px เป้าหมาย) */
+@media (max-width: 1231px) {
+  .order-history-scope {
+    width: calc(100% - 32px);
+    margin-left: 16px;
+  }
+}
+@media (max-width: 1079px) {
+  .order-detail-back {
+    position: static;
+    transform: none;
+    flex: 0 0 auto;
+  }
+}
+@media (max-width: 767px) {
+  .order-history-filter {
+    flex-wrap: wrap;
+  }
+  .order-detail-buyer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

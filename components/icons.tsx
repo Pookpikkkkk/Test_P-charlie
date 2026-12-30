@@ -48,6 +48,13 @@ export const IconCheck = (p: IconProps) => (
   </Base>
 );
 
+// ไอคอนลูกศรชี้ซ้ายสำหรับปุ่มย้อนกลับแบบไอคอนล้วนในหน้ารายละเอียดคำสั่งซื้อ (SCREEN 3–6)
+export const IconChevronLeft = (p: IconProps) => (
+  <Base {...p}>
+    <path d="m15 18-6-6 6-6" />
+  </Base>
+);
+
 export const IconChevronDown = (p: IconProps) => (
   <Base {...p}>
     <path d="m6 9 6 6 6-6" />
