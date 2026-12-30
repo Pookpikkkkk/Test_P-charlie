@@ -2497,6 +2497,17 @@ tbody tr:hover { background: #fafbfd; }
 /* Scroll helpers */
 .scroll-tickets { max-height: 255px; overflow-y: auto; }
 
+/* ตารางรายละเอียดตั๋วเข้างาน (ตรวจสอบหลักฐาน): ให้คอลัมน์ #, แพ็กเกจ, ราคา กระชับ และ แพ็กเกจ ชิดใกล้ราคา */
+.proof-tickets-table th:nth-child(1),
+.proof-tickets-table td:nth-child(1),
+.proof-tickets-table th:nth-child(3),
+.proof-tickets-table td:nth-child(3),
+.proof-tickets-table th:nth-child(4),
+.proof-tickets-table td:nth-child(4) {
+  width: 1%;
+  white-space: nowrap;
+}
+
 /* Modal & Email */
 .modal-backdrop {
   position: fixed;

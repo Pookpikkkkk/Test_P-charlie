@@ -234,7 +234,7 @@ export function AdminProofReview({
                     <h3 style={{ margin: 0 }}>รายละเอียดตั๋วเข้างาน ({active.ticketHolders.length} รายการ)</h3>
                   </div>
                   <div className="scroll-tickets">
-                    <table>
+                    <table className="proof-tickets-table">
                       <thead>
                         <tr>
                           <th>#</th>
