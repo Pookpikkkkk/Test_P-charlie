@@ -259,8 +259,29 @@ pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; }
   max-width: 180px;
   white-space: normal;
 }
-.topbar:not(.topbar-admin) .brand-meta {
+/* ซ่อนชื่อ event บน Navbar ทั้งฝั่ง Client และ Admin ให้เห็นโลโก้และเมนูชิดกันแบบเดียวกัน */
+.topbar .brand-meta {
   display: none;
+}
+
+/* Navbar Admin: ดีไซน์แถวเดียวบน Desktop เหมือน Client (สูง 64px, container 1200px กึ่งกลาง, โลโก้ 36px)
+   ปรับระยะห่างภายในเล็กน้อยเพื่อให้เมนู Admin 6 รายการแสดงครบโดยไม่ต้องเลื่อนแนวนอน */
+@media (min-width: 1350px) {
+  .topbar.topbar-admin .topbar-inner {
+    gap: 16px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .topbar.topbar-admin .header-nav {
+    gap: 20px;
+  }
+}
+@media (min-width: 1600px) {
+  .topbar.topbar-admin .admin-pill { width: 36px; padding: 0; justify-content: center; }
+  .topbar.topbar-admin .admin-pill span { display: none; }
+}
+@media (min-width: 1680px) {
+  .topbar.topbar-admin .reset-label { display: none; }
 }
 
 .header-nav {
@@ -2810,10 +2831,10 @@ tbody tr:hover { background: #fafbfd; }
 }
 
 /* พื้นที่แนวนอนไม่พอสำหรับ 1 แถว → ย้ายเมนูลงแถวเต็มความกว้าง ไม่ตัดชื่อเมนู
-   (Client เมนูกว้าง ~746px ใช้ 1 แถวได้ถึง ~1350px / Admin เมนูกว้าง ~785px ใช้ 1 แถวได้ถึง ~1420px) */
+   (ใช้ breakpoint เดียวกันทั้ง Client และ Admin ที่ max-width: 1349px) */
 @media (max-width: 1349px) {
-  .topbar:not(.topbar-admin) { height: auto; }
-  .topbar:not(.topbar-admin) .topbar-inner {
+  .topbar { height: auto; }
+  .topbar .topbar-inner {
     flex-wrap: wrap;
     height: auto;
     min-height: 80px;
@@ -2822,33 +2843,9 @@ tbody tr:hover { background: #fafbfd; }
     padding-top: 10px;
     padding-bottom: 8px;
   }
-  .topbar:not(.topbar-admin) .brand-event-name { max-width: none; }
-  .topbar:not(.topbar-admin) .topbar-right { margin-left: auto; }
-  .topbar:not(.topbar-admin) .header-nav {
-    order: 3;
-    flex-basis: 100%;
-    width: 100%;
-    margin-left: 0;
-    justify-content: flex-start;
-    padding-top: 2px;
-    padding-bottom: 2px;
-  }
-}
-
-@media (max-width: 1419px) {
-  .topbar.topbar-admin { height: auto; }
-  .topbar.topbar-admin .topbar-inner {
-    flex-wrap: wrap;
-    height: auto;
-    min-height: 80px;
-    row-gap: 4px;
-    column-gap: 16px;
-    padding-top: 10px;
-    padding-bottom: 8px;
-  }
-  .topbar.topbar-admin .brand-event-name { max-width: none; }
-  .topbar.topbar-admin .topbar-right { margin-left: auto; }
-  .topbar.topbar-admin .header-nav {
+  .topbar .brand-event-name { max-width: none; }
+  .topbar .topbar-right { margin-left: auto; }
+  .topbar .header-nav {
     order: 3;
     flex-basis: 100%;
     width: 100%;
